@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bakery Daily Raw Material Consumption</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+:root{font-family:Arial,Helvetica,sans-serif;color:#202936;background:#f4f6f8}
+*{box-sizing:border-box}body{margin:0;padding:22px}
+header{max-width:1500px;margin:0 auto 18px}
+h1{font-size:25px;margin:0 0 6px}.version-number{font-size:13px;font-weight:600;color:#64748b;white-space:nowrap;margin-left:10px;vertical-align:middle}p.sub{margin:0;color:#5b6572}
+main{max-width:1500px;margin:auto}
+.panel{background:white;border:1px solid #dce2e8;border-radius:12px;padding:18px;margin:16px 0;box-shadow:0 2px 8px #17212b0a}
+.panel h2{font-size:18px;margin:0 0 12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:16px}
+.date-controls{display:flex;align-items:center;gap:6px}
+.date-arrow{font-size:22px;line-height:1;padding:7px 13px;min-width:38px;height:40px}
+.date-controls input[type="date"]{height:40px}
+label{font-size:13px;color:#46515e;display:block;margin-bottom:5px}
+input[type=date],input[type=number],input[type=text]{border:1px solid #cbd3dc;border-radius:6px;padding:8px;font:inherit;min-width:90px}
+input[type=number]{width:105px;text-align:right}
+input:focus{outline:2px solid #9bc3f5;border-color:#548bd1}
+button{border:0;border-radius:7px;padding:10px 14px;font-weight:600;cursor:pointer;background:#185abc;color:white}
+button.secondary{background:#e8edf3;color:#263445}button.danger{background:#a83232}
+.table-wrap{overflow:auto;max-height:62vh;border:1px solid #e0e5eb;border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+/* Finished goods are entered as compact label-and-quantity cards. */
+.finished-grid{
+ display:grid;
+ grid-template-columns:repeat(6,minmax(110px,1fr));
+ gap:18px 20px;
+ width:100%;
+ align-items:start;
+}
+.finished-item{min-width:0;display:flex;flex-direction:column;gap:8px}
+.finished-item label{font-size:15px;font-weight:600;color:#202936;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.finished-item input{
+ width:100%;
+ min-width:0;
+ height:44px;
+ text-align:center;
+ font-size:16px;
+ background:#f8fafc;
+ border:1px solid #dce3eb;
+ border-radius:7px;
+ padding:8px 10px;
+}
+@media(max-width:1050px){.finished-grid{grid-template-columns:repeat(4,minmax(110px,1fr))}}
+@media(max-width:650px){.finished-grid{grid-template-columns:repeat(2,minmax(110px,1fr));gap:14px 12px}}
+
+th,td{padding:8px 10px;border-bottom:1px solid #e6eaf0;text-align:right}
+th{background:#edf2f7;color:#263445;position:sticky;top:0;z-index:1}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:white;z-index:2;font-weight:600}
+th:first-child{background:#edf2f7;z-index:3}
+td input{width:100px}
+.summary{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.metric{background:#f1f5fa;border-radius:8px;padding:12px 16px;min-width:180px}
+.metric small{display:block;color:#657181;margin-bottom:4px}.metric strong{font-size:20px}
+.note{font-size:12px;color:#657181;line-height:1.5}
+.positive{color:#147342}.negative{color:#b42318}
+tfoot td{font-weight:700;background:#f7f9fb}
+@media(max-width:700px){body{padding:12px}h1{font-size:21px}.version-number{font-size:11px;margin-left:6px}.panel{padding:12px}}
+.print-finished{display:none}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{background:#fff!important;padding:0!important;font-size:10px!important;color:#000}
+ header{margin:0 0 8px!important}
+ h1{font-size:17px!important;margin-bottom:3px}
+ .sub{font-size:10px}
+ .toolbar button{display:none!important}
+ .toolbar{margin:4px 0!important}
+ .panel{box-shadow:none!important;break-inside:avoid;margin:5px 0!important;padding:5px 0!important;border:0!important}
+ .panel:has(#bomTable){display:none!important}
+ .panel h2{font-size:13px!important;margin:0 0 5px!important}
+ .panel .note{display:none!important}
+ .panel .summary{display:none!important}
+ .table-wrap{max-height:none!important;overflow:visible!important;border:0!important}
+ th{position:static!important}
+ #finishedTable{display:none!important}
+ #printFinished{display:block!important;font-size:11px!important;line-height:1.7!important;margin:4px 0 8px!important;white-space:normal}
+ #stockTable{display:table!important;width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;white-space:normal!important;font-size:10px!important}
+ #stockTable th,#stockTable td{display:table-cell!important;border:1px solid #222!important;padding:5px 5px!important;vertical-align:middle}
+ #stockTable th{background:#e9edf2!important;font-weight:700!important}
+ #stockTable th:first-child,#stockTable td:first-child{position:static!important;left:auto!important;background:#fff!important;text-align:left!important;width:15%}
+ #stockTable th:not(:first-child){text-align:center!important}
+ #stockTable td:not(:first-child){text-align:right!important}
+ #stockTable td input{display:inline-block!important;visibility:visible!important;width:100%!important;min-width:0!important;max-width:100%!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#000!important;font:inherit!important;text-align:right!important;appearance:none!important;-webkit-appearance:none!important}
+ #stockTable tfoot td{border:1px solid #222!important;font-weight:700!important;background:#f1f3f5!important}
+}
+
+.monthly-report{display:none}
+@media print{
+ html:has(body.monthly-print){background:#fff!important}
+ body.monthly-print>header,body.monthly-print>main{display:none!important}
+ body.monthly-print>#monthlyReport{display:block!important}
+ body.monthly-print{padding:0!important;background:#fff!important;min-height:100vh!important}
+ body.monthly-print #monthlyReport{display:block!important;min-height:100vh!important;background:#fff!important;color:#000;font-family:Arial,Helvetica,sans-serif}
+ body.monthly-print #monthlyReport *{background-color:transparent}
+ body.monthly-print #monthlyReport .report-table th{background:#e9edf2!important}
+ body.monthly-print #monthlyReport .report-table tfoot td{background:#f1f3f5!important}
+ body.monthly-print .report-title{font-size:18px;font-weight:700;margin:0 0 4px}
+ body.monthly-print .report-subtitle{font-size:11px;margin:0 0 12px;color:#333}
+ body.monthly-print .report-section{margin:12px 0 18px;break-inside:auto}
+ body.monthly-print .report-section.production-section{
+  break-after:auto!important;
+  page-break-after:auto!important;
+ }
+ body.monthly-print .report-section.consumption-section{
+  display:block!important;
+  break-before:page!important;
+  page-break-before:always!important;
+  break-inside:auto!important;
+  page-break-inside:auto!important;
+ }
+ body.monthly-print .report-section h2{font-size:14px;margin:0 0 6px}
+ body.monthly-print .report-table-wrap{width:100%;overflow:visible}
+ body.monthly-print .report-table{border-collapse:collapse;width:100%;font-size:8px;white-space:nowrap;table-layout:auto}
+ body.monthly-print .report-table th,body.monthly-print .report-table td{border:1px solid #333;padding:3px 4px;text-align:right}
+ body.monthly-print .report-table th{background:#e9edf2!important;font-weight:700}
+ body.monthly-print .report-table th:first-child,body.monthly-print .report-table td:first-child{text-align:left;font-weight:700}
+ body.monthly-print .report-table tfoot td{font-weight:700;background:#f1f3f5!important}
+ body.monthly-print .report-note{font-size:9px;color:#333;margin-top:5px}
+}
+@page{size:A3 landscape;margin:9mm}
+
+#loginScreen{max-width:420px;margin:9vh auto;background:#fff;border:1px solid #dce2e8;border-radius:14px;padding:26px;box-shadow:0 8px 30px #17212b12}
+#loginScreen h2{margin:0 0 8px}#loginScreen p{color:#657181;font-size:14px;line-height:1.5}
+#loginScreen input{width:100%;margin:7px 0 12px;padding:11px;border:1px solid #cbd3dc;border-radius:7px;font:inherit}
+#loginError{color:#b42318;min-height:20px;font-size:13px}#appShell{display:none}
+.account-bar{display:flex;gap:10px;align-items:center;justify-content:flex-end;max-width:1500px;margin:0 auto 12px;font-size:13px;color:#526071}
+.account-bar button{padding:7px 11px}
+@media print{#loginScreen,.account-bar{display:none!important}}
+</style>
+</head>
+<body>
+<section id="loginScreen">
+ <h2>Bakery Login</h2>
+ <p>Sign in to access Bakery production and raw material records.</p>
+ <form id="loginForm">
+  <label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="username" required>
+  <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+  <button id="loginButton" type="submit" style="width:100%">Sign in</button>
+ </form>
+ <p id="loginError" role="alert"></p>
+ <button type="button" class="secondary" id="resetPasswordBtn">Forgot password?</button>
+</section>
+<div id="appShell">
+<div class="account-bar"><span id="signedInAs"></span><button type="button" class="secondary" id="signOutBtn">Sign out</button></div>
+<header>
+<h1>Bakery – Daily Raw Material Consumption <span class="version-number">Version No: 0006</span></h1>
+<p class="sub">Enter finished goods production and raw material stock movement. Consumption and BOM variance calculate automatically.</p>
+<div class="toolbar">
+  <div class="date-navigation">
+    <label for="workDate">Production date</label>
+    <div class="date-controls">
+      <button type="button" class="secondary date-arrow" id="prevDateBtn" aria-label="Previous day" title="Previous day">‹</button>
+      <input type="date" id="workDate">
+      <button type="button" class="secondary date-arrow" id="nextDateBtn" aria-label="Next day" title="Next day">›</button>
+    </div>
+  </div>
+  <button id="saveBtn" type="button">Save today's entry</button><span id="saveStatus" role="status" aria-live="polite" style="font-size:13px;color:#147342"></span>
+
+  <div><label for="reportMonth">Monthly report</label><input type="month" id="reportMonth"></div>
+  <button class="secondary" id="monthlyReportBtn">Print monthly report</button>
+  <button class="secondary" id="csvBtn">Export consumption CSV</button>
+  <button class="secondary" onclick="window.print()">Print</button>
+  <button class="danger" id="clearBtn">Clear inputs</button>
+</div>
+</header>
+<main>
+<section class="panel">
+<h2>1. Finished goods production</h2>
+<p class="note">Enter the number of units/batches produced for each finished product. The BOM quantities below are applied exactly as supplied in your reference sheet.</p>
+<div id="finishedTable" class="finished-grid" aria-label="Finished goods production entry"></div>
+<div id="printFinished" class="print-finished" aria-hidden="true"></div>
+<div class="summary"><div class="metric"><small>Finished product types entered</small><strong id="productCount">0</strong></div><div class="metric"><small>Total finished quantity</small><strong id="totalFinished">0</strong></div></div>
+</section>
+<section class="panel">
+<h2>2. Raw material stock and daily consumption</h2>
+<p class="note">For a new date, finished goods, inward/delivery and closing stock start at zero. Only the most recent saved closing stock carries forward as opening stock. Finished goods, inward/delivery and closing stock remain manual. Data is saved to the Bakery cloud database. Actual usage = Opening + Inward − Closing.</p>
+<div class="table-wrap"><table id="stockTable">
+<thead><tr><th>Raw material</th><th>Opening stock</th><th>Inward / delivery</th><th>Closing stock</th><th>Actual usage</th><th>BOM consumption</th><th>Variance (Actual − BOM)</th></tr></thead>
+<tbody></tbody>
+<tfoot><tr><td>TOTAL</td><td id="totOpen">0</td><td id="totIn">0</td><td id="totClose">0</td><td id="totActual">0</td><td id="totBom">0</td><td id="totVar">0</td></tr></tfoot>
+</table></div>
+<p class="note">Variance is shown as Actual usage minus BOM consumption. A positive value means actual usage is higher than BOM; a negative value means actual usage is lower. All quantities use the same unit as your stock records.</p>
+<div class="summary"><div class="metric"><small>Total actual consumption</small><strong id="actualTotal">0.000</strong></div><div class="metric"><small>Total BOM consumption</small><strong id="bomTotal">0.000</strong></div><div class="metric"><small>Total variance</small><strong id="varianceTotal">0.000</strong></div></div>
+</section>
+<section class="panel">
+<h2>3. BOM reference</h2>
+<p class="note">Reference coefficients from your first screenshot. Values are raw material quantity per finished product quantity. CRBUN and S300 were not present in the supplied BOM, so their coefficients are currently set to zero until you provide their BOM values.</p>
+<div class="table-wrap"><table id="bomTable"><thead></thead><tbody></tbody></table></div>
+</section>
+</main>
+<section id="monthlyReport" class="monthly-report" aria-hidden="true"></section>
+</div><!-- appShell -->
+<script>
+const products = ["M150", "M300", "SAND", "WHEAT", "CBUN", "SCBUN", "TBUN", "TBUN 10", "FBUN", "PAV", "PIZZA", "J800", "BBUN", "MINI", "M200", "FB 5X1", "CRBUN", "S300", "W300", "M400", "TBUN 5", "1KG"];
+const bom = {
+"MAIDA":[.107143,.2,.28,.216667,.2,.066667,.315789,.263158,.166667,.166667,.2,.571429,.2,.166667,.153846,.131579,0,0,.1625,.266667,.131579,1],
+"ATTA":[0,0,0,.05,0,0,0,0,0,0,0,0,0,0,0,0,0,0,.0375,0,0,0],
+"SUGAR":[.026786,.053846,.028,.026667,.06,.02,.094737,.078947,.05,.016667,.02,.057143,.02,.05,.038462,.039474,0,0,.02,.071795,.039474,.1],
+"SALT":[.001286,.0024,.0048,.004533,.003,.001,.003158,.002632,.0025,.002833,.0034,.009714,.0034,.0025,.001846,.001316,0,0,.0034,.0032,.001316,.017],
+"YEAST":[.004464,.008462,.008,.008333,.006,.002,.007895,.006579,.005,.004167,.005,.014286,.005,.005,.004615,.003289,0,0,.00625,.011282,.003289,.025],
+"CP":[.00075,.001385,.002,.002133,.0016,.000533,.001895,.001579,.001333,.001167,.0014,.004571,.0014,.001333,.001077,.000789,0,0,.0016,.001846,.000789,.007],
+"IMPROVER":[.000214,.0004,.00056,.000533,.0004,.000133,.000316,.000263,.000333,.000333,.0004,.001143,.0004,.000333,.000308,.000132,0,0,.0004,.000533,.000132,.002],
+"GLUTON":[.002679,.006154,.0068,.006667,.004,.001333,.002632,.002193,.003333,.004167,.005,.014286,.005,.003333,.004615,.001096,0,0,.005,.008205,.001096,.025],
+"DALDA":[.001571,.002831,.00384,.003467,.0096,.0032,.005263,.004386,.008,.008,.0096,.008571,.0096,.008,.007385,.002193,0,0,.0026,.003774,.002193,.048],
+"MILKP":[.000357,.000677,0,.000833,.0007,.000233,.001053,.000877,.000583,0,0,0,0,.000583,.005385,.000439,0,0,.000625,.000903,.000439,0]
+};
+const raw = Object.keys(bom);
+const $ = id => document.getElementById(id);
+const firebaseConfig = {
+ apiKey: "AIzaSyD8VinM2sFQC5jxbd8AKbsjABRMPcUxLfg",
+ authDomain: "bakery-daily-consumption.firebaseapp.com",
+ projectId: "bakery-daily-consumption",
+ storageBucket: "bakery-daily-consumption.firebasestorage.app",
+ messagingSenderId: "910847588866",
+ appId: "1:910847588866:web:5bc53672f2c8f756ddc51b"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+let currentUser = null;
+const dailyCollection = () => db.collection("users").doc(currentUser.uid).collection("daily_production");
+const bomDoc = () => db.collection("users").doc(currentUser.uid).collection("settings").doc("bom_reference");
+const fmt = n => (Number(n)||0).toFixed(3);
+function build(){
+ const fbody=$("finishedTable");
+ products.forEach((p,i)=>{
+  let item=document.createElement("div");
+  item.className="finished-item";
+  item.innerHTML=`<label for="finishedQty${i}">${p}</label><input id="finishedQty${i}" type="number" min="0" step="any" data-product="${i}" value="0" aria-label="${p} quantity produced">`;
+  fbody.appendChild(item);
+ });
+ const sbody=$("stockTable").querySelector("tbody");
+ raw.forEach((r,i)=>{let tr=document.createElement("tr");tr.dataset.raw=r;tr.innerHTML=`<td>${r}</td><td><input type="number" min="0" step="any" data-stock="${i}" data-field="open" value="0"></td><td><input type="number" min="0" step="any" data-stock="${i}" data-field="inward" value="0"></td><td><input type="number" min="0" step="any" data-stock="${i}" data-field="close" value="0"></td><td id="actual${i}">0.000</td><td id="bom${i}">0.000</td><td id="var${i}">0.000</td>`;sbody.appendChild(tr)});
+ const head=$("bomTable").querySelector("thead");head.innerHTML="<tr><th>Raw material</th>"+products.map(p=>`<th>${p}</th>`).join("")+"</tr>";
+ const bbody=$("bomTable").querySelector("tbody");
+ raw.forEach(r=>{let tr=document.createElement("tr");tr.innerHTML=`<td>${r}</td>`+bom[r].map(v=>`<td>${v}</td>`).join("");bbody.appendChild(tr)});
+ $("workDate").value=new Date().toLocaleDateString("en-CA");
+}
+function val(el){return Number(el.value)||0}
+function calculate(){
+ const qty=products.map((_,i)=>val(document.querySelector(`[data-product="${i}"]`)));
+ let productCount=qty.filter(x=>x>0).length;
+ $("productCount").textContent=productCount;
+ $("totalFinished").textContent=fmt(qty.reduce((a,b)=>a+b,0));
+ const printLines=products.map((p,i)=>qty[i]>0?`${p} - ${qty[i]}`:null).filter(Boolean);
+ $("printFinished").textContent=printLines.length?printLines.join("    |    "):"No finished goods quantity entered.";
+ let totals={open:0,inward:0,close:0,actual:0,bom:0,variance:0};
+ raw.forEach((r,i)=>{
+  const inputs=[...document.querySelectorAll(`[data-stock="${i}"]`)];
+  const opening=val(inputs.find(x=>x.dataset.field==="open"));
+  const inward=val(inputs.find(x=>x.dataset.field==="inward"));
+  const closing=val(inputs.find(x=>x.dataset.field==="close"));
+  const actual=opening+inward-closing;
+  const theoretical=bom[r].reduce((sum,coef,j)=>sum+coef*qty[j],0);
+  const variance=actual-theoretical;
+  $("actual"+i).textContent=fmt(actual);$("bom"+i).textContent=fmt(theoretical);
+  const v=$("var"+i);v.textContent=fmt(variance);v.className=variance>0.0000001?"negative":variance< -0.0000001?"positive":"";
+  totals.open+=opening;totals.inward+=inward;totals.close+=closing;totals.actual+=actual;totals.bom+=theoretical;totals.variance+=variance;
+ });
+ [["totOpen",totals.open],["totIn",totals.inward],["totClose",totals.close],["totActual",totals.actual],["totBom",totals.bom],["totVar",totals.variance]].forEach(([id,n])=>$(id).textContent=fmt(n));
+ $("actualTotal").textContent=fmt(totals.actual);$("bomTotal").textContent=fmt(totals.bom);$("varianceTotal").textContent=fmt(totals.variance);
+ return {qty,totals};
+}
+function snapshot(){
+ const stocks=raw.map((r,i)=>Object.fromEntries(["open","inward","close"].map(field=>[field,val(document.querySelector(`[data-stock="${i}"][data-field="${field}"]`))])));
+ return {date:$("workDate").value,qty:products.map((_,i)=>val(document.querySelector(`[data-product="${i}"]`))),stocks};
+}
+function load(data){
+ if(!data)return;
+ $("workDate").value=data.date||$("workDate").value;
+ (data.qty||[]).forEach((n,i)=>{let el=document.querySelector(`[data-product="${i}"]`);if(el)el.value=n});
+ (data.stocks||[]).forEach((s,i)=>["open","inward","close"].forEach(f=>{let el=document.querySelector(`[data-stock="${i}"][data-field="${f}"]`);if(el)el.value=s[f]??0}));
+ calculate();
+}
+const STORAGE_PREFIX="bakeryConsumption_"; // Used only to import any older browser-saved entries once.
+async function getSavedDates(){
+ const snap=await dailyCollection().orderBy("date").get();
+ return snap.docs.map(d=>d.id).sort();
+}
+function resetEntry(){
+ document.querySelectorAll('#appShell input[type="number"]').forEach(x=>x.value=0);
+}
+async function startFreshDay(date){
+ if(!date)return;
+ $("workDate").value=date;
+ resetEntry();
+ const previous=await dailyCollection().where("date","<",date).orderBy("date","desc").limit(1).get();
+ if(!previous.empty){
+  const prior=previous.docs[0].data();
+  (prior.stocks||[]).forEach((st,i)=>{
+   const opening=document.querySelector(`[data-stock="${i}"][data-field="open"]`);
+   if(opening)opening.value=st.close??0;
+  });
+ }
+ calculate();
+}
+async function openDate(date){
+ if(!date||!currentUser)return;
+ try{
+  const doc=await dailyCollection().doc(date).get();
+  if(doc.exists)load(doc.data());
+  else await startFreshDay(date);
+ }catch(err){console.error(err);alert("Could not load this date from Bakery cloud database: "+err.message);}
+}
+async function migrateLocalEntries(){
+ const keys=Object.keys(localStorage).filter(k=>k.startsWith(STORAGE_PREFIX));
+ for(const key of keys){
+  const date=key.slice(STORAGE_PREFIX.length);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+  const ref=dailyCollection().doc(date);
+  const existing=await ref.get();
+  if(!existing.exists){
+   try{await ref.set(JSON.parse(localStorage.getItem(key)));}catch(e){console.warn("Skipping invalid local entry",date,e);}
+  }
+ }
+}
+async function loadCloudBom(){
+ const ref=bomDoc();
+ const doc=await ref.get();
+ if(doc.exists){
+  const saved=doc.data().values;
+  // Firestore supports arrays of primitives, but not arrays nested inside arrays.
+  // Store the BOM as nested maps keyed by raw material and finished product.
+  if(saved && !Array.isArray(saved) && typeof saved === "object"){
+   raw.forEach(r=>{
+    const row=saved[r];
+    if(row && typeof row === "object" && !Array.isArray(row)){
+     products.forEach((product,j)=>{
+      if(row[product] !== undefined) bom[r][j]=Number(row[product])||0;
+     });
+    }
+   });
+  }
+ }else{
+  const values={};
+  raw.forEach(r=>{
+   values[r]={};
+   products.forEach((product,j)=>{values[r][product]=Number(bom[r][j])||0;});
+  });
+  await ref.set({raw,products,values,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+ }
+}
+async function saveCurrentEntry(){
+ if(!currentUser)throw new Error("You are not signed in. Please sign in again.");
+ const date=$("workDate").value;
+ if(!date)throw new Error("Please select a production date.");
+ const data=snapshot();
+ data.updatedAt=firebase.firestore.FieldValue.serverTimestamp();
+ // One document per production date, under the signed-in user's own account.
+ // qty is a flat array and stocks is an array of maps (Firestore-safe; no nested arrays).
+ await dailyCollection().doc(date).set(data, {merge:true});
+ return date;
+}
+
+// The Save button must explicitly write the current form values to Firestore.
+$("saveBtn").addEventListener("click",async()=>{
+ const button=$("saveBtn");
+ const status=$("saveStatus");
+ const originalText="Save today's entry";
+ button.disabled=true;
+ button.textContent="Saving…";
+ status.textContent="";
+ try{
+  calculate();
+  const savedDate=await saveCurrentEntry();
+  status.textContent=`Saved to cloud database: ${savedDate}`;
+  button.textContent="Saved ✓";
+  console.info("Bakery daily record saved",{uid:currentUser.uid,date:savedDate});
+ }catch(err){
+  console.error("Bakery daily record save failed",err);
+  status.textContent="Save failed";
+  status.style.color="#b42318";
+  alert("Could not save this day's entry to the Bakery database: "+(err.message||err));
+  button.textContent=originalText;
+ }finally{
+  button.disabled=false;
+  if(button.textContent==="Saved ✓")setTimeout(()=>{button.textContent=originalText;},1800);
+ }
+});
+
+// Keep the calculated totals in sync while quantities and stock values are edited.
+document.addEventListener("input",event=>{
+ if(event.target.matches('#appShell input[type="number"]'))calculate();
+});
+function moveProductionDate(days){
+ const current=$("workDate").value;
+ if(!current)return;
+ const parts=current.split("-").map(Number);
+ const date=new Date(Date.UTC(parts[0],parts[1]-1,parts[2]));
+ date.setUTCDate(date.getUTCDate()+days);
+ const nextDate=[date.getUTCFullYear(),String(date.getUTCMonth()+1).padStart(2,"0"),String(date.getUTCDate()).padStart(2,"0")].join("-");
+ $("workDate").value=nextDate;
+ openDate(nextDate);
+}
+$("prevDateBtn").addEventListener("click",()=>moveProductionDate(-1));
+$("nextDateBtn").addEventListener("click",()=>moveProductionDate(1));
+$("workDate").addEventListener("change",event=>openDate(event.target.value));
+
+$("clearBtn").addEventListener("click",()=>{
+ if(!confirm("Clear all finished goods and stock entries on this page? Saved daily records will not be deleted."))return;
+ resetEntry();calculate();
+});
+$("csvBtn").addEventListener("click",()=>{
+ calculate();
+ const lines=[["Date", $("workDate").value],[],["Raw material","Opening stock","Inward / delivery","Closing stock","Actual usage","BOM consumption","Variance"]];
+ raw.forEach((r,i)=>{let ins=[...document.querySelectorAll(`[data-stock="${i}"]`)];lines.push([r,...["open","inward","close"].map(f=>val(ins.find(x=>x.dataset.field===f))),$("actual"+i).textContent,$("bom"+i).textContent,$("var"+i).textContent])});
+ const csv=lines.map(row=>row.map(x=>'"'+String(x??"").replaceAll('"','""')+'"').join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="bakery_consumption_"+$("workDate").value+".csv";a.click();URL.revokeObjectURL(a.href);
+});
+
+function escHtml(value){
+ return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function displayDate(iso){
+ const [y,m,d]=iso.split("-");
+ return `${d}-${m}-${y}`;
+}
+function makeReportTable(headers, rows, totals){
+ let out='<div class="report-table-wrap"><table class="report-table"><thead><tr>';
+ out+=headers.map(h=>`<th>${escHtml(h)}</th>`).join("");
+ out+='</tr></thead><tbody>';
+ out+=rows.map(row=>'<tr>'+row.map(v=>`<td>${escHtml(v)}</td>`).join("")+'</tr>').join("");
+ if(totals){
+  out+='</tbody><tfoot><tr>'+totals.map(v=>`<td>${escHtml(v)}</td>`).join("")+'</tr></tfoot>';
+ }else out+='</tbody>';
+ out+='</table></div>';
+ return out;
+}
+async function printMonthlyReport(){
+ const month=$("reportMonth").value;
+ if(!month){alert("Please select a month for the report.");return;}
+ let dates;
+ try{dates=(await getSavedDates()).filter(d=>d.startsWith(month));}
+ catch(err){alert("Could not retrieve monthly records: "+err.message);return;}
+ if(!dates.length){alert("No saved daily entries found for "+month+". Save each day's entry before printing the monthly report.");return;}
+ const records=[];
+ for(const date of dates){const doc=await dailyCollection().doc(date).get();if(doc.exists)records.push(doc.data());}
+ const formatFinished = n => (Number(n)||0).toFixed(0);
+ const formatRaw = n => (Number(n)||0).toFixed(1);
+
+ const productTotals=products.map(()=>0);
+ const productionRows=records.map(rec=>{
+  const quantities=products.map((_,i)=>Number(rec.qty?.[i])||0);
+  quantities.forEach((n,i)=>productTotals[i]+=n);
+  return [displayDate(rec.date||""),...quantities.map(formatFinished),formatFinished(quantities.reduce((a,b)=>a+b,0))];
+ });
+ const productionGrand=["MONTH TOTAL",...productTotals.map(formatFinished),formatFinished(productTotals.reduce((a,b)=>a+b,0))];
+
+ const rawTotals=raw.map(()=>0);
+ const consumptionRows=records.map(rec=>{
+  const used=raw.map((_,i)=>{
+   const st=rec.stocks?.[i]||{};
+   const actual=(Number(st.open)||0)+(Number(st.inward)||0)-(Number(st.close)||0);
+   rawTotals[i]+=actual;
+   return actual;
+  });
+  return [displayDate(rec.date||""),...used.map(formatRaw),formatRaw(used.reduce((a,b)=>a+b,0))];
+ });
+ const consumptionGrand=["MONTH TOTAL",...rawTotals.map(formatRaw),formatRaw(rawTotals.reduce((a,b)=>a+b,0))];
+
+ const monthLabel=new Date(month+"-01T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+ const report=$("monthlyReport");
+ report.innerHTML=`
+  <h1 class="report-title">Bakery – Monthly Production & Raw Material Consumption</h1>
+  <p class="report-subtitle">Month: ${escHtml(monthLabel)} &nbsp; | &nbsp; Saved production dates: ${dates.length}</p>
+  <section class="report-section production-section">
+   <h2>1. Finished goods production – date wise</h2>
+   ${makeReportTable(["Production date",...products,"Daily total"],productionRows,productionGrand)}
+  </section>
+  <section class="report-section consumption-section">
+   <h2>2. Actual raw material consumption – date wise</h2>
+   ${makeReportTable(["Production date",...raw,"Daily total"],consumptionRows,consumptionGrand)}
+   <p class="report-note">Actual consumption = Opening stock + Inward / delivery − Closing stock. Monthly totals include saved dates only.</p>
+  </section>`;
+ document.body.classList.add("monthly-print");
+ window.print();
+}
+window.addEventListener("afterprint",()=>document.body.classList.remove("monthly-print"));
+$("monthlyReportBtn").addEventListener("click",printMonthlyReport);
+
+build();
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("loginError").textContent="";$("loginButton").disabled=true;$("loginButton").textContent="Signing in…";
+ try{await auth.signInWithEmailAndPassword($("loginEmail").value.trim(),$("loginPassword").value);}
+ catch(err){$("loginError").textContent=err.message;}
+ finally{$("loginButton").disabled=false;$("loginButton").textContent="Sign in";}
+});
+$("resetPasswordBtn").addEventListener("click",async()=>{
+ const email=$("loginEmail").value.trim();if(!email){$("loginError").textContent="Enter your email address first.";return;}
+ try{await auth.sendPasswordResetEmail(email);$("loginError").textContent="Password reset email sent.";}
+ catch(err){$("loginError").textContent=err.message;}
+});
+$("signOutBtn").addEventListener("click",()=>auth.signOut());
+auth.onAuthStateChanged(async user=>{
+ currentUser=user;
+ if(!user){$("loginScreen").style.display="block";$("appShell").style.display="none";return;}
+ $("loginScreen").style.display="none";$("appShell").style.display="block";$("signedInAs").textContent=user.email||"Signed in";
+ try{
+  await loadCloudBom();
+  await migrateLocalEntries();
+  const today=new Date().toLocaleDateString("en-CA");
+  $("workDate").value=today;$("reportMonth").value=today.slice(0,7);
+  await openDate(today);
+ }catch(err){console.error(err);alert("Signed in, but cloud setup failed: "+err.message+". Check Firestore rules and Firebase services.");}
+});
+</script>
+</body>
+</html>
