@@ -1,403 +1,557 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daily Cashflow</title>
-<style>
-/* Firebase login gate */
-#loginScreen{min-height:calc(100vh - 48px);display:flex;align-items:center;justify-content:center;padding:20px}
-.login-card{width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:0 8px 30px #18274b12}
-.login-card h2{font-size:25px;margin:0 0 7px}.login-card p{color:var(--muted);margin:0 0 22px}.login-card label{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
-.login-card button{width:100%;border:0;border-radius:10px;background:var(--blue);color:#fff;padding:12px;font-weight:700;font-size:15px;cursor:pointer;margin-top:18px}
-#loginError{color:#b42318;background:#fff0f0;border-radius:8px;padding:9px 11px;font-size:13px;margin-top:12px;display:none}
-#loginLoading{color:var(--muted);font-size:13px;margin-top:12px;text-align:center}
-#logoutBtn{border:1px solid #f0caca;background:#fff0f0;color:#b43d3d;padding:9px 12px;border-radius:9px;font-weight:bold;cursor:pointer}
-
-:root{--ink:#172033;--muted:#687386;--line:#e4e9f0;--bg:#f4f7fb;--blue:#2457d6;--green:#16845b;--red:#c44747}
-*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--ink);font:15px/1.45 Arial,sans-serif}.page{width:100%;max-width:1600px;margin:0 auto}
-header,.section-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{margin-bottom:8px}.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.header-actions .add-btn{margin-top:0}.action-save{background:#e8f7f0;border-color:#bce5d2;color:#14734f}.action-clear{background:#fff0f0;border-color:#f0caca;color:#b43d3d}.save-status{min-height:18px;margin:0 0 12px;text-align:right;color:var(--green);font-size:12px}.report-panel{display:none;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin:0 0 18px;box-shadow:0 3px 12px #18274b09}.report-panel.open{display:block}.report-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}.report-controls input{width:auto;min-width:160px}.report-table-wrap{overflow-x:auto}.report-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}.report-table th,.report-table td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:right}.report-table th{background:#f7f9fc;color:var(--muted);font-size:12px}.report-table th:first-child,.report-table td:first-child{text-align:left}.report-table tfoot{font-weight:bold;background:#f1f5ff}.report-total{font-weight:bold;color:var(--blue)}h1{margin:0;font-size:27px}h2{margin:0;font-size:19px}
-.date-nav{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px}.date-nav button{width:38px;height:38px;border:0;border-radius:8px;background:#edf2ff;color:var(--blue);font-size:24px;cursor:pointer}.date-nav input{border:0;outline:0;font:600 15px Arial;padding:7px}
-.section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 3px 12px #18274b09}.section-head{margin-bottom:16px}
-.tag{font-size:12px;font-weight:bold;color:var(--green);background:#e8f7f0;padding:5px 9px;border-radius:20px}
-.sales-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}.sale-row{display:grid;grid-template-columns:1.05fr 1fr;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.sale-row.vehicle-row{grid-template-columns:1fr 1.1fr auto 1fr}.sale-name{font-weight:600}.denom-toggle{padding:8px 10px;border:1px solid #cfd8ee;border-radius:9px;background:#f3f6ff;color:#2852a0;font-weight:600;cursor:pointer;font-size:12px}.denom-panel{display:none;grid-column:1/-1;padding:12px;border:1px solid var(--line);border-radius:10px;background:#f9fbff;margin:0 0 8px}.denom-panel.open{display:block}.denom-grid{display:grid;grid-template-columns:repeat(5,minmax(70px,1fr));gap:8px}.denom-item label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}.denom-item input{width:100%;padding:7px}.denom-summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;font-weight:600;font-size:13px}.denom-diff{color:#b45309}.denom-match{color:#16804a}
-input,select{font:15px Arial;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;min-width:0;outline:none}input:focus,select:focus{border-color:#8ba8f5;box-shadow:0 0 0 3px #2457d617}
-.expense-table{width:100%;border-collapse:collapse}.expense-table th{text-align:left;padding:0 7px 10px;font-size:12px;color:var(--muted)}.expense-table td{padding:7px 6px;border-top:1px solid var(--line)}.expense-table td:first-child{padding-left:0}.expense-table td:last-child{padding-right:0}
-.paid-wrap{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:13px}.paid-wrap input{width:18px;height:18px;accent-color:var(--green)}
-.add-btn{border:1px solid #cbd7f8;background:#f1f5ff;color:var(--blue);padding:10px 14px;border-radius:9px;font-weight:bold;cursor:pointer;margin-top:13px}
-.vendor-tools{display:flex;gap:10px;flex-wrap:wrap}.customer-panel{display:none;margin-top:14px;padding:15px;border:1px solid var(--line);border-radius:11px;background:#fbfcfe}.customer-panel.open{display:block}.customer-add-row{display:flex;gap:9px;max-width:600px;margin-top:10px}.customer-add-row input{flex:1}.customer-list{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.vendor-panel{display:none;margin-top:14px;padding:15px;border:1px solid var(--line);border-radius:11px;background:#fbfcfe}.vendor-panel.open{display:block}.vendor-add-row{display:flex;gap:9px;max-width:600px;margin-top:10px}.vendor-add-row input{flex:1}.vendor-list{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.vendor-chip{background:#edf2ff;color:#294b9b;border-radius:20px;padding:6px 10px;font-size:13px}.customer-chip{display:inline-flex;align-items:center;gap:7px;background:#edf2ff;color:#294b9b;border-radius:20px;padding:5px 7px 5px 10px;font-size:13px}.chip-remove{border:0;border-radius:50%;width:19px;height:19px;line-height:17px;padding:0;background:#fff;color:#c44747;font-size:16px;font-weight:bold;cursor:pointer}.chip-remove:hover{background:#ffe4e4}
-.remove-btn{border:0;background:transparent;color:var(--red);font-size:20px;cursor:pointer}.deposit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.deposit-grid label{display:block;font-size:13px;font-weight:bold;color:var(--muted);margin-bottom:7px}
-.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.summary-card{border:1px solid var(--line);border-radius:11px;padding:14px;background:#fbfcfe}.summary-card span{display:block;color:var(--muted);font-size:12px;font-weight:bold;margin-bottom:7px}.summary-card strong{font-size:20px;font-variant-numeric:tabular-nums}.income strong,.cash strong{color:var(--green)}.expense strong{color:var(--red)}.balance strong{color:var(--blue)}.hint{color:var(--muted);font-size:12px;margin:12px 0 0}
-@media(max-width:700px){body{padding:13px}.sales-grid{grid-template-columns:1fr}.sale-row.vehicle-row{grid-template-columns:1fr 1fr}.sale-row.vehicle-row .sale-name{grid-column:1/-1}.section{padding:15px}.summary,.deposit-grid{grid-template-columns:1fr 1fr}.table-wrap{overflow-x:auto}.expense-table{min-width:620px}}
-@media(max-width:420px){h1{font-size:23px}.summary,.deposit-grid{grid-template-columns:1fr}}
-@media print{body{background:#fff;padding:0}.page>header,.page>.save-status,.page>.section{display:none!important}.report-panel{display:block!important;border:0;box-shadow:none;padding:0}.report-controls,.report-panel>.hint{display:none!important}.report-table{font-size:10px}.report-table th,.report-table td{padding:5px}}\n.version-label{display:inline-block;margin-left:8px;padding:4px 9px;border-radius:12px;background:#eef2f7;color:#64748b;font-size:11px;font-weight:700;vertical-align:middle;letter-spacing:.3px}
-@media print{body.printing-expenses .page>header,body.printing-expenses .page>.save-status,body.printing-expenses .page>.section,body.printing-expenses #monthlyReportPanel{display:none!important}body.printing-expenses #expenseReportPanel{display:block!important;border:0;box-shadow:none;padding:0}body.printing-expenses #expenseReportPanel .report-controls,body.printing-expenses #expenseReportPanel>.hint{display:none!important}}body.printing-daily-report .page>header,body.printing-daily-report .page>.save-status,body.printing-daily-report .page>.section,body.printing-daily-report #monthlyReportPanel,body.printing-daily-report #expenseReportPanel{display:none!important}
-body.printing-daily-report #dailyReportPanel{display:block!important;border:0;box-shadow:none;padding:0}
-body.printing-daily-report #dailyReportPanel .report-controls,body.printing-daily-report #dailyReportPanel>.hint{display:none!important}
-@media print{body.printing-daily-report .page>header,body.printing-daily-report .page>.save-status,body.printing-daily-report .page>.section,body.printing-daily-report #monthlyReportPanel,body.printing-daily-report #expenseReportPanel{display:none!important}body.printing-daily-report #dailyReportPanel{display:block!important;border:0;box-shadow:none;padding:0}}
-.sale-row[data-sale-id="otherCash"]{grid-template-columns:auto minmax(180px,1fr);column-gap:14px;justify-content:start}
-.sale-row[data-sale-id="otherCash"] .denom-toggle{justify-self:start;width:auto;min-width:180px}
-</style></head><body>
-<div id="loginScreen">
- <form class="login-card" id="loginForm">
-  <div style="font-size:13px;font-weight:700;color:var(--blue);letter-spacing:.08em;margin-bottom:12px">CRISPY CREAM</div>
-  <h2>Daily Cashflow</h2>
-  <p>Sign in with your authorised account to continue.</p>
-  <label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="username" required placeholder="Enter your email">
-  <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Enter your password">
-  <button id="loginButton" type="submit">Sign in</button>
-  <div id="loginError" role="alert"></div><div id="loginLoading">Secure sign-in powered by Firebase</div>
- </form>
-</div>
-<div class="page" id="cashflowApp" style="display:none">
-<header><h1>Daily Cashflow</h1> <span class="version-label">V0.2.5</span><div class="header-actions"><div class="date-nav"><button id="prevDay" type="button" aria-label="Previous day">‹</button><input id="cashDate" type="date" aria-label="Cashflow date"><button id="nextDay" type="button" aria-label="Next day">›</button></div><button class="add-btn action-save" type="button" id="saveAll">Save</button><button class="add-btn action-clear" type="button" id="clearDay">Clear</button><button class="add-btn" type="button" id="monthlyReportBtn">Monthly Sales Report</button><button class="add-btn" type="button" id="expenseReportBtn">Expense Monthly Report</button><button class="add-btn" type="button" id="dailyReportBtn">Daily Report</button></div></header><div id="saveStatus" class="save-status" aria-live="polite"></div>
-<section class="report-panel" id="monthlyReportPanel">
- <div class="section-head"><h2>Monthly Sales Report – Date Wise</h2><span class="tag">SALES SUMMARY</span></div>
- <div class="report-controls"><label for="reportMonth"><strong>Select Month:</strong></label><input type="month" id="reportMonth"><button class="add-btn" type="button" id="refreshReport" style="margin-top:0">View Report</button><button class="add-btn" type="button" id="printReport" style="margin-top:0">Print Report</button></div>
- <div id="reportMonthTitle" style="font-weight:bold;margin-bottom:10px"></div>
- <div class="report-table-wrap"><table class="report-table"><thead><tr id="monthlyReportHeader"><th>Date</th><th>Other Cash</th><th>UPI Sales</th><th>NEFT / Cheque</th><th>Total Sales</th></tr></thead><tbody id="monthlyReportRows"></tbody><tfoot id="monthlyReportFoot"></tfoot></table></div>
- <p class="hint">Report includes every calendar date in the selected month. Dates without saved sales are shown as ₹0.00.</p>
-</section>
-<section class="report-panel" id="expenseReportPanel">
- <div class="section-head"><h2>Expense Monthly Report – Vendor Wise</h2><span class="tag">EXPENSE SUMMARY</span></div>
- <div class="report-controls"><label for="expenseReportMonth"><strong>Select Month:</strong></label><input type="month" id="expenseReportMonth"><button class="add-btn" type="button" id="viewExpenseReport" style="margin-top:0">View Report</button><button class="add-btn" type="button" id="printExpenseReport" style="margin-top:0">Print Report</button></div>
- <div id="expenseReportTitle" style="font-weight:bold;margin-bottom:10px"></div>
- <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Vendor Name</th><th>Total Expenses (₹)</th><th>Paid (₹)</th><th>Unpaid (₹)</th></tr></thead><tbody id="expenseReportRows"></tbody><tfoot id="expenseReportFoot"></tfoot></table></div>
- <p class="hint">Shows the total amount entered for each vendor across all dates in the selected month, with paid and unpaid amounts shown separately.</p>
-</section>
-<section class="report-panel" id="dailyReportPanel">
- <div class="section-head"><h2>Daily Income &amp; Expense Report</h2><span class="tag">DAILY REPORT</span></div>
- <div class="report-controls"><button class="add-btn" type="button" id="refreshDailyReport" style="margin-top:0">Refresh Report</button><button class="add-btn" type="button" id="printDailyReport" style="margin-top:0">Print Report</button></div>
- <div id="dailyReportTitle" style="font-weight:700;margin:10px 0 14px"></div>
- <h3>Income / Sales</h3>
- <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Particulars</th><th>Customer</th><th>Amount (₹)</th></tr></thead><tbody id="dailyIncomeRows"></tbody><tfoot id="dailyIncomeFoot"></tfoot></table></div>
- <h3 style="margin-top:20px">Expenses</h3>
- <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Vendor Name</th><th>Status</th><th>Amount (₹)</th></tr></thead><tbody id="dailyExpenseRows"></tbody><tfoot id="dailyExpenseFoot"></tfoot></table></div>
- <div class="summary" style="margin-top:16px">
-  <div class="summary-card income"><span>TOTAL INCOME</span><strong id="dailyReportTotalIncome">₹0.00</strong></div>
-  <div class="summary-card expense"><span>PAID EXPENSES</span><strong id="dailyReportPaid">₹0.00</strong></div>
-  <div class="summary-card expense"><span>UNPAID EXPENSES</span><strong id="dailyReportUnpaid">₹0.00</strong></div>
-  <div class="summary-card balance"><span>NET CASHFLOW</span><strong id="dailyReportNet">₹0.00</strong></div>
- </div>
- <p class="hint">This report uses the selected date's current income, sales and expense entries.</p>
-</section>
-<section class="section"><div class="section-head"><h2>Income / Sales</h2><span class="tag">ALL AMOUNTS</span></div><div class="sales-grid" id="salesGrid"></div><div class="vendor-tools"><button class="add-btn" type="button" id="toggleCustomers">View / Add Customer Names</button></div><div class="customer-panel" id="customerPanel"><strong>Customer Name List</strong><div class="customer-add-row"><input id="newCustomerName" type="text" placeholder="Enter new customer name"><button class="add-btn" type="button" id="saveCustomer" style="margin-top:0">＋ Add Customer</button></div><div class="customer-list" id="customerList"></div><p class="hint">Customer names added here will be available in Vehicle Sales 1–4 dropdowns on every date.</p></div></section>
-<section class="section"><div class="section-head"><h2>Expenses</h2><span class="tag" style="color:#b64b4b;background:#fff0f0">PAYABLES</span></div>
-<div class="table-wrap"><table class="expense-table"><thead><tr><th style="width:38%">Vendor Name</th><th style="width:25%">Amount to Pay (₹)</th><th style="width:18%">Paid</th><th></th></tr></thead><tbody id="expenseRows"></tbody></table></div>
-<div class="vendor-tools"><button class="add-btn" type="button" id="addExpense">＋ Add Expense</button><button class="add-btn" type="button" id="toggleVendors">View / Add Vendor Names</button></div>
-<div class="vendor-panel" id="vendorPanel"><strong>Vendor Name List</strong><div class="vendor-add-row"><input id="newVendorName" type="text" placeholder="Enter new vendor name"><button class="add-btn" type="button" id="saveVendor" style="margin-top:0">＋ Add Vendor</button></div><div class="vendor-list" id="vendorList"></div><p class="hint">Vendor names added here will be available in the Expenses dropdown on every date.</p></div>
-<p class="hint">All expenses are treated as cash payments. Tick the Paid checkbox when the full amount has been paid.</p></section>
-<section class="section"><div class="section-head"><h2>Daily Deposits</h2><span class="tag">DEPOSIT RECORD</span></div>
-<div class="deposit-grid"><div><label for="cashDeposit">Cash deposited into bank (₹) — editable</label><input id="cashDeposit" type="number" min="0" step="0.01" placeholder="0.00"><button class="denom-toggle" type="button" id="cashDepositDenomToggle" style="margin-top:8px">Cash Denomination</button><div class="denom-panel" id="cashDepositDenomPanel"><strong>Cash deposited into bank – Denomination</strong><div class="denom-grid" id="cashDepositDenomGrid"></div><div class="denom-summary"><span>Total counted: <span id="cashDepositDenomTotal">₹0.00</span></span><span>Cash deposited: <span id="cashDepositDenomAmount">₹0.00</span></span><span id="cashDepositDenomDiff" class="denom-diff">Difference: ₹0.00</span></div><button type="button" class="primary" id="updateCashDepositFromDenom" style="margin-top:12px">Update Cash Deposit</button></div></div><div><label for="chequeDeposit">Cheque deposited (₹)</label><input id="chequeDeposit" type="text" value="₹0.00" readonly></div><div><label for="upiDeposit">UPI deposited / settled (₹)</label><input id="upiDeposit" type="text" value="₹0.00" readonly></div></div>
-<p class="hint">Cheque deposited is automatically taken from NEFT / Cheque Sales, and UPI deposited is automatically taken from UPI Sales.</p></section>
-<section class="section"><div class="section-head"><h2>Daily Summary</h2></div><div class="summary">
-<div class="summary-card income"><span>TOTAL SALES / INCOME</span><strong id="totalIncome">₹0.00</strong></div><div class="summary-card expense"><span>PAID EXPENSES</span><strong id="paidExpenses">₹0.00</strong></div><div class="summary-card expense"><span>UNPAID / PAYABLE</span><strong id="unpaidExpenses">₹0.00</strong></div>
-<div class="summary-card"><span>CASH DEPOSITED</span><strong id="depositTotal">₹0.00</strong></div><div class="summary-card"><span>CHEQUE DEPOSITED</span><strong id="chequeTotal">₹0.00</strong></div><div class="summary-card"><span>UPI SETTLEMENT</span><strong id="upiTotal">₹0.00</strong></div>
-<div class="summary-card cash"><span>CLOSING CASH IN HAND</span><strong id="closingCash">₹0.00</strong></div><div class="summary-card balance"><span>NET CASHFLOW</span><strong id="netCashflow">₹0.00</strong></div></div>
-<p class="hint">Closing cash = total sales / income − paid cash expenses − cash deposited. Opening balance is not included. Data is saved automatically in this browser for each date.</p></section></div>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bakery Daily Raw Material Consumption</title>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+:root{font-family:Arial,Helvetica,sans-serif;color:#202936;background:#f4f6f8}
+*{box-sizing:border-box}body{margin:0;padding:22px}
+header{max-width:1500px;margin:0 auto 18px}
+h1{font-size:25px;margin:0 0 6px}.version-number{font-size:13px;font-weight:600;color:#64748b;white-space:nowrap;margin-left:10px;vertical-align:middle}p.sub{margin:0;color:#5b6572}
+main{max-width:1500px;margin:auto}
+.panel{background:white;border:1px solid #dce2e8;border-radius:12px;padding:18px;margin:16px 0;box-shadow:0 2px 8px #17212b0a}
+.panel h2{font-size:18px;margin:0 0 12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:16px}
+.date-controls{display:flex;align-items:center;gap:6px}
+.date-arrow{font-size:22px;line-height:1;padding:7px 13px;min-width:38px;height:40px}
+.date-controls input[type="date"]{height:40px}
+label{font-size:13px;color:#46515e;display:block;margin-bottom:5px}
+input[type=date],input[type=number],input[type=text]{border:1px solid #cbd3dc;border-radius:6px;padding:8px;font:inherit;min-width:90px}
+input[type=number]{width:105px;text-align:right}
+input:focus{outline:2px solid #9bc3f5;border-color:#548bd1}
+button{border:0;border-radius:7px;padding:10px 14px;font-weight:600;cursor:pointer;background:#185abc;color:white}
+button.secondary{background:#e8edf3;color:#263445}button.danger{background:#a83232}
+.table-wrap{overflow:auto;max-height:62vh;border:1px solid #e0e5eb;border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+/* Finished goods are entered as compact label-and-quantity cards. */
+.finished-grid{
+ display:grid;
+ grid-template-columns:repeat(6,minmax(110px,1fr));
+ gap:18px 20px;
+ width:100%;
+ align-items:start;
+}
+.finished-item{min-width:0;display:flex;flex-direction:column;gap:8px}
+.finished-item label{font-size:15px;font-weight:600;color:#202936;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.finished-item input{
+ width:100%;
+ min-width:0;
+ height:44px;
+ text-align:center;
+ font-size:16px;
+ background:#f8fafc;
+ border:1px solid #dce3eb;
+ border-radius:7px;
+ padding:8px 10px;
+}
+@media(max-width:1050px){.finished-grid{grid-template-columns:repeat(4,minmax(110px,1fr))}}
+@media(max-width:650px){.finished-grid{grid-template-columns:repeat(2,minmax(110px,1fr));gap:14px 12px}}
+
+th,td{padding:8px 10px;border-bottom:1px solid #e6eaf0;text-align:right}
+th{background:#edf2f7;color:#263445;position:sticky;top:0;z-index:1}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:white;z-index:2;font-weight:600}
+th:first-child{background:#edf2f7;z-index:3}
+td input{width:100px}
+.summary{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.metric{background:#f1f5fa;border-radius:8px;padding:12px 16px;min-width:180px}
+.metric small{display:block;color:#657181;margin-bottom:4px}.metric strong{font-size:20px}
+.note{font-size:12px;color:#657181;line-height:1.5}
+.positive{color:#147342}.negative{color:#b42318}
+tfoot td{font-weight:700;background:#f7f9fb}
+@media(max-width:700px){body{padding:12px}h1{font-size:21px}.version-number{font-size:11px;margin-left:6px}.panel{padding:12px}}
+.print-finished{display:none}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{background:#fff!important;padding:0!important;font-size:10px!important;color:#000}
+ header{margin:0 0 8px!important}
+ h1{font-size:17px!important;margin-bottom:3px}
+ .sub{font-size:10px}
+ .toolbar button{display:none!important}
+ .toolbar{margin:4px 0!important}
+ .panel{box-shadow:none!important;break-inside:avoid;margin:5px 0!important;padding:5px 0!important;border:0!important}
+ .panel:has(#bomTable){display:none!important}
+ .panel h2{font-size:13px!important;margin:0 0 5px!important}
+ .panel .note{display:none!important}
+ .panel .summary{display:none!important}
+ .table-wrap{max-height:none!important;overflow:visible!important;border:0!important}
+ th{position:static!important}
+ #finishedTable{display:none!important}
+ #printFinished{display:block!important;font-size:11px!important;line-height:1.7!important;margin:4px 0 8px!important;white-space:normal}
+ #stockTable{display:table!important;width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;white-space:normal!important;font-size:10px!important}
+ #stockTable th,#stockTable td{display:table-cell!important;border:1px solid #222!important;padding:5px 5px!important;vertical-align:middle}
+ #stockTable th{background:#e9edf2!important;font-weight:700!important}
+ #stockTable th:first-child,#stockTable td:first-child{position:static!important;left:auto!important;background:#fff!important;text-align:left!important;width:15%}
+ #stockTable th:not(:first-child){text-align:center!important}
+ #stockTable td:not(:first-child){text-align:right!important}
+ #stockTable td input{display:inline-block!important;visibility:visible!important;width:100%!important;min-width:0!important;max-width:100%!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#000!important;font:inherit!important;text-align:right!important;appearance:none!important;-webkit-appearance:none!important}
+ #stockTable tfoot td{border:1px solid #222!important;font-weight:700!important;background:#f1f3f5!important}
+}
+
+.monthly-report{display:none}
+@media print{
+ html:has(body.monthly-print){background:#fff!important}
+ body.monthly-print>header,body.monthly-print>main{display:none!important}
+ body.monthly-print>#monthlyReport{display:block!important}
+ body.monthly-print{padding:0!important;background:#fff!important;min-height:100vh!important}
+ body.monthly-print #monthlyReport{display:block!important;min-height:100vh!important;background:#fff!important;color:#000;font-family:Arial,Helvetica,sans-serif}
+ body.monthly-print #monthlyReport *{background-color:transparent}
+ body.monthly-print #monthlyReport .report-table th{background:#e9edf2!important}
+ body.monthly-print #monthlyReport .report-table tfoot td{background:#f1f3f5!important}
+ body.monthly-print .report-title{font-size:18px;font-weight:700;margin:0 0 4px}
+ body.monthly-print .report-subtitle{font-size:11px;margin:0 0 12px;color:#333}
+ body.monthly-print .report-section{margin:12px 0 18px;break-inside:auto}
+ body.monthly-print .report-section.production-section{
+  break-after:auto!important;
+  page-break-after:auto!important;
+ }
+ body.monthly-print .report-section.consumption-section{
+  display:block!important;
+  break-before:page!important;
+  page-break-before:always!important;
+  break-inside:auto!important;
+  page-break-inside:auto!important;
+ }
+ body.monthly-print .report-section h2{font-size:14px;margin:0 0 6px}
+ body.monthly-print .report-table-wrap{width:100%;overflow:visible}
+ body.monthly-print .report-table{border-collapse:collapse;width:100%;font-size:8px;white-space:nowrap;table-layout:auto}
+ body.monthly-print .report-table th,body.monthly-print .report-table td{border:1px solid #333;padding:3px 4px;text-align:right}
+ body.monthly-print .report-table th{background:#e9edf2!important;font-weight:700}
+ body.monthly-print .report-table th:first-child,body.monthly-print .report-table td:first-child{text-align:left;font-weight:700}
+ body.monthly-print .report-table tfoot td{font-weight:700;background:#f1f3f5!important}
+ body.monthly-print .report-note{font-size:9px;color:#333;margin-top:5px}
+}
+@page{size:A3 landscape;margin:9mm}
+
+#loginScreen{max-width:420px;margin:9vh auto;background:#fff;border:1px solid #dce2e8;border-radius:14px;padding:26px;box-shadow:0 8px 30px #17212b12}
+#loginScreen h2{margin:0 0 8px}#loginScreen p{color:#657181;font-size:14px;line-height:1.5}
+#loginScreen input{width:100%;margin:7px 0 12px;padding:11px;border:1px solid #cbd3dc;border-radius:7px;font:inherit}
+#loginError{color:#b42318;min-height:20px;font-size:13px}#appShell{display:none}
+.account-bar{display:flex;gap:10px;align-items:center;justify-content:flex-end;max-width:1500px;margin:0 auto 12px;font-size:13px;color:#526071}
+.account-bar button{padding:7px 11px}
+@media print{#loginScreen,.account-bar{display:none!important}}
+</style>
+</head>
+<body>
+<section id="loginScreen">
+ <h2>Bakery Login</h2>
+ <p>Sign in to access Bakery production and raw material records.</p>
+ <form id="loginForm">
+  <label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="username" required>
+  <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+  <button id="loginButton" type="submit" style="width:100%">Sign in</button>
+ </form>
+ <p id="loginError" role="alert"></p>
+ <button type="button" class="secondary" id="resetPasswordBtn">Forgot password?</button>
+</section>
+<div id="appShell">
+<div class="account-bar"><span id="signedInAs"></span><button type="button" class="secondary" id="signOutBtn">Sign out</button></div>
+<header>
+<h1>Bakery – Daily Raw Material Consumption <span class="version-number">Version No: 0011</span></h1>
+<p class="sub">Enter finished goods production and raw material stock movement. Consumption and BOM variance calculate automatically.</p>
+<div class="toolbar">
+  <div class="date-navigation">
+    <label for="workDate">Production date</label>
+    <div class="date-controls">
+      <button type="button" class="secondary date-arrow" id="prevDateBtn" aria-label="Previous day" title="Previous day">‹</button>
+      <input type="date" id="workDate">
+      <button type="button" class="secondary date-arrow" id="nextDateBtn" aria-label="Next day" title="Next day">›</button>
+    </div>
+  </div>
+  <button id="saveBtn" type="button">Save today's entry</button><span id="saveStatus" role="status" aria-live="polite" style="font-size:13px;color:#147342"></span>
+
+  <div><label for="reportMonth">Monthly report</label><input type="month" id="reportMonth"></div>
+  <button class="secondary" id="monthlyReportBtn">Print monthly report</button>
+  <button class="secondary" id="csvBtn">Export consumption CSV</button>
+  <button class="secondary" onclick="window.print()">Print</button>
+  <button class="danger" id="clearBtn">Clear inputs</button>
+</div>
+</header>
+<main>
+<section class="panel">
+<h2>1. Finished goods production</h2>
+<p class="note">Enter the number of units/batches produced for each finished product. The BOM quantities below are applied exactly as supplied in your reference sheet.</p>
+<div id="finishedTable" class="finished-grid" aria-label="Finished goods production entry"></div>
+<div id="printFinished" class="print-finished" aria-hidden="true"></div>
+<div class="summary"><div class="metric"><small>Finished product types entered</small><strong id="productCount">0</strong></div><div class="metric"><small>Total finished quantity</small><strong id="totalFinished">0</strong></div></div>
+</section>
+<section class="panel">
+<h2>2. Raw material stock and daily consumption</h2>
+<p class="note">For a new date, finished goods, inward/delivery and closing stock start at zero. Only the most recent saved closing stock carries forward as opening stock. Finished goods, inward/delivery and closing stock remain manual. Data is saved to the Bakery cloud database. Actual usage = Opening + Inward − Closing.</p>
+<div class="table-wrap"><table id="stockTable">
+<thead><tr><th>Raw material</th><th>Opening stock</th><th>Inward / delivery</th><th>Closing stock</th><th>Actual usage</th><th>BOM consumption</th><th>Variance (Actual − BOM)</th></tr></thead>
+<tbody></tbody>
+<tfoot><tr><td>TOTAL</td><td id="totOpen">0</td><td id="totIn">0</td><td id="totClose">0</td><td id="totActual">0</td><td id="totBom">0</td><td id="totVar">0</td></tr></tfoot>
+</table></div>
+<p class="note">Variance is shown as Actual usage minus BOM consumption. A positive value means actual usage is higher than BOM; a negative value means actual usage is lower. All quantities use the same unit as your stock records.</p>
+<div class="summary"><div class="metric"><small>Total actual consumption</small><strong id="actualTotal">0.000</strong></div><div class="metric"><small>Total BOM consumption</small><strong id="bomTotal">0.000</strong></div><div class="metric"><small>Total variance</small><strong id="varianceTotal">0.000</strong></div></div>
+</section>
+<section class="panel">
+<h2>3. BOM reference</h2>
+<p class="note">Reference coefficients are raw material quantities per finished product quantity. RUSK has been added using the supplied BOM: MAIDA 0.2, SUGAR 0.07, DALDA 0.022 and YEAST 0.01. CRBUN and S300 remain zero where no BOM values were supplied.</p>
+<div class="table-wrap"><table id="bomTable"><thead></thead><tbody></tbody></table></div>
+</section>
+</main>
+<section id="monthlyReport" class="monthly-report" aria-hidden="true"></section>
+</div><!-- appShell -->
 <script>
-const firebaseConfig={
- apiKey:"AIzaSyBxJGZVMTIKCJDIK0LqM9ZL5pc6gj2ADvI",
- authDomain:"daily-cashflow-c0590.firebaseapp.com",
- projectId:"daily-cashflow-c0590",
- storageBucket:"daily-cashflow-c0590.firebasestorage.app",
- messagingSenderId:"569192069283",
- appId:"1:569192069283:web:58effb56d4df2ac5ec2716"
+const products = ["M150", "M300", "SAND", "WHEAT", "CBUN", "SCBUN", "TBUN", "TBUN 10", "FBUN", "PAV", "PIZZA", "J800", "BBUN", "MINI", "M200", "FB 5X1", "CRBUN", "S300", "W300", "M400", "TBUN 5", "1KG", "RUSK"];
+const bom = {
+"MAIDA":[.107143,.2,.28,.216667,.2,.066667,.315789,.263158,.166667,.166667,.2,.571429,.2,.166667,.153846,.131579,0,0,.1625,.266667,.131579,1,.2],
+"ATTA":[0,0,0,.05,0,0,0,0,0,0,0,0,0,0,0,0,0,0,.0375,0,0,0,0],
+"SUGAR":[.026786,.053846,.028,.026667,.06,.02,.094737,.078947,.05,.016667,.02,.057143,.02,.05,.038462,.039474,0,0,.02,.071795,.039474,.1,.07],
+"SALT":[.001286,.0024,.0048,.004533,.003,.001,.003158,.002632,.0025,.002833,.0034,.009714,.0034,.0025,.001846,.001316,0,0,.0034,.0032,.001316,.017,0],
+"YEAST":[.004464,.008462,.008,.008333,.006,.002,.007895,.006579,.005,.004167,.005,.014286,.005,.005,.004615,.003289,0,0,.00625,.011282,.003289,.025,.01],
+"CP":[.00075,.001385,.002,.002133,.0016,.000533,.001895,.001579,.001333,.001167,.0014,.004571,.0014,.001333,.001077,.000789,0,0,.0016,.001846,.000789,.007,0],
+"IMPROVER":[.000214,.0004,.00056,.000533,.0004,.000133,.000316,.000263,.000333,.000333,.0004,.001143,.0004,.000333,.000308,.000132,0,0,.0004,.000533,.000132,.002,0],
+"GLUTON":[.002679,.006154,.0068,.006667,.004,.001333,.002632,.002193,.003333,.004167,.005,.014286,.005,.003333,.004615,.001096,0,0,.005,.008205,.001096,.025,0],
+"DALDA":[.001571,.002831,.00384,.003467,.0096,.0032,.005263,.004386,.008,.008,.0096,.008571,.0096,.008,.007385,.002193,0,0,.0026,.003774,.002193,.048,.022],
+"MILKP":[.000357,.000677,0,.000833,.0007,.000233,.001053,.000877,.000583,0,0,0,0,.000583,.005385,.000439,0,0,.000625,.000903,.000439,0,0]
+};
+const raw = Object.keys(bom);
+const $ = id => document.getElementById(id);
+const firebaseConfig = {
+ apiKey: "AIzaSyD8VinM2sFQC5jxbd8AKbsjABRMPcUxLfg",
+ authDomain: "bakery-daily-consumption.firebaseapp.com",
+ projectId: "bakery-daily-consumption",
+ storageBucket: "bakery-daily-consumption.firebasestorage.app",
+ messagingSenderId: "910847588866",
+ appId: "1:910847588866:web:5bc53672f2c8f756ddc51b"
 };
 firebase.initializeApp(firebaseConfig);
-const cashflowAuth=firebase.auth();
-const cashflowDb=firebase.firestore();
-const allowedCashflowUsers=["3VEwlFPQ5jhLhFlJKpj3e2duaIJ2","YHw9VY2gjlerZKtTjXg3BvXkUyX2"];
-const loginForm=document.getElementById('loginForm');
-const loginError=document.getElementById('loginError');
-const loginButton=document.getElementById('loginButton');
-loginForm.addEventListener('submit',async e=>{
- e.preventDefault();loginError.style.display='none';loginButton.disabled=true;loginButton.textContent='Signing in…';
- try{await cashflowAuth.signInWithEmailAndPassword(document.getElementById('loginEmail').value.trim(),document.getElementById('loginPassword').value)}
- catch(err){loginError.textContent=err.code==='auth/invalid-credential'?'Incorrect email or password. Please try again.':(err.message||'Unable to sign in.');loginError.style.display='block'}
- finally{loginButton.disabled=false;loginButton.textContent='Sign in'}
-});
-cashflowAuth.onAuthStateChanged(async user=>{
- const login=document.getElementById('loginScreen'),app=document.getElementById('cashflowApp');
- if(user&&allowedCashflowUsers.includes(user.uid)){
-  login.style.display='none';app.style.display='block';
-  if(window.startCashflowCloudSync) window.startCashflowCloudSync().catch(err=>{console.error('Cloud startup failed',err);const status=document.getElementById('saveStatus');if(status){status.textContent='Cloud connection error: '+(err.message||err);status.style.color='#b42318';}});
-  if(!document.getElementById('logoutBtn')){const b=document.createElement('button');b.id='logoutBtn';b.type='button';b.textContent='Sign out';b.addEventListener('click',()=>cashflowAuth.signOut());document.querySelector('.header-actions').appendChild(b)}
- }else{
-  app.style.display='none';login.style.display='flex';
-  if(user){await cashflowAuth.signOut();loginError.textContent='This account is not authorised to access Daily Cashflow.';loginError.style.display='block'}
+const auth = firebase.auth();
+const db = firebase.firestore();
+let currentUser = null;
+const dailyCollection = () => db.collection("users").doc(currentUser.uid).collection("daily_production");
+const bomDoc = () => db.collection("users").doc(currentUser.uid).collection("settings").doc("bom_reference");
+const fmt = n => (Number(n)||0).toFixed(3);
+function build(){
+ const fbody=$("finishedTable");
+ products.forEach((p,i)=>{
+  let item=document.createElement("div");
+  item.className="finished-item";
+  item.innerHTML=`<label for="finishedQty${i}">${p}</label><input id="finishedQty${i}" type="number" min="0" step="any" data-product="${i}" value="0" aria-label="${p} quantity produced">`;
+  fbody.appendChild(item);
+ });
+ const sbody=$("stockTable").querySelector("tbody");
+ raw.forEach((r,i)=>{let tr=document.createElement("tr");tr.dataset.raw=r;tr.innerHTML=`<td>${r}</td><td><input type="number" min="0" step="any" data-stock="${i}" data-field="open" value="0"></td><td><input type="number" min="0" step="any" data-stock="${i}" data-field="inward" value="0"></td><td><input type="number" min="0" step="any" data-stock="${i}" data-field="close" value="0"></td><td id="actual${i}">0.000</td><td id="bom${i}">0.000</td><td id="var${i}">0.000</td>`;sbody.appendChild(tr)});
+ const head=$("bomTable").querySelector("thead");head.innerHTML="<tr><th>Raw material</th>"+products.map(p=>`<th>${p}</th>`).join("")+"</tr>";
+ const bbody=$("bomTable").querySelector("tbody");
+ raw.forEach(r=>{let tr=document.createElement("tr");tr.innerHTML=`<td>${r}</td>`+bom[r].map(v=>`<td>${v}</td>`).join("");bbody.appendChild(tr)});
+ $("workDate").value=new Date().toLocaleDateString("en-CA");
+}
+function val(el){return Number(el.value)||0}
+function calculate(){
+ const qty=products.map((_,i)=>val(document.querySelector(`[data-product="${i}"]`)));
+ let productCount=qty.filter(x=>x>0).length;
+ $("productCount").textContent=productCount;
+ $("totalFinished").textContent=fmt(qty.reduce((a,b)=>a+b,0));
+ const printLines=products.map((p,i)=>qty[i]>0?`${p} - ${qty[i]}`:null).filter(Boolean);
+ $("printFinished").textContent=printLines.length?printLines.join("    |    "):"No finished goods quantity entered.";
+ let totals={open:0,inward:0,close:0,actual:0,bom:0,variance:0};
+ raw.forEach((r,i)=>{
+  const inputs=[...document.querySelectorAll(`[data-stock="${i}"]`)];
+  const opening=val(inputs.find(x=>x.dataset.field==="open"));
+  const inward=val(inputs.find(x=>x.dataset.field==="inward"));
+  const closing=val(inputs.find(x=>x.dataset.field==="close"));
+  const actual=opening+inward-closing;
+  const theoretical=bom[r].reduce((sum,coef,j)=>sum+coef*qty[j],0);
+  const variance=actual-theoretical;
+  $("actual"+i).textContent=fmt(actual);$("bom"+i).textContent=fmt(theoretical);
+  const v=$("var"+i);v.textContent=fmt(variance);v.className=variance>0.0000001?"negative":variance< -0.0000001?"positive":"";
+  totals.open+=opening;totals.inward+=inward;totals.close+=closing;totals.actual+=actual;totals.bom+=theoretical;totals.variance+=variance;
+ });
+ [["totOpen",totals.open],["totIn",totals.inward],["totClose",totals.close],["totActual",totals.actual],["totBom",totals.bom],["totVar",totals.variance]].forEach(([id,n])=>$(id).textContent=fmt(n));
+ $("actualTotal").textContent=fmt(totals.actual);$("bomTotal").textContent=fmt(totals.bom);$("varianceTotal").textContent=fmt(totals.variance);
+ return {qty,totals};
+}
+function snapshot(){
+ const stocks=raw.map((r,i)=>Object.fromEntries(["open","inward","close"].map(field=>[field,val(document.querySelector(`[data-stock="${i}"][data-field="${field}"]`))])));
+ return {date:$("workDate").value,qty:products.map((_,i)=>val(document.querySelector(`[data-product="${i}"]`))),stocks};
+}
+function load(data){
+ if(!data)return;
+ $("workDate").value=data.date||$("workDate").value;
+ (data.qty||[]).forEach((n,i)=>{let el=document.querySelector(`[data-product="${i}"]`);if(el)el.value=n});
+ (data.stocks||[]).forEach((s,i)=>["open","inward","close"].forEach(f=>{let el=document.querySelector(`[data-stock="${i}"][data-field="${f}"]`);if(el)el.value=s[f]??0}));
+ calculate();
+}
+const STORAGE_PREFIX="bakeryConsumption_"; // Used only to import any older browser-saved entries once.
+async function getSavedDates(){
+ const snap=await dailyCollection().orderBy("date").get();
+ return snap.docs.map(d=>d.id).sort();
+}
+function resetEntry(){
+ document.querySelectorAll('#appShell input[type="number"]').forEach(x=>x.value=0);
+}
+// Read the user's saved daily records and find the latest record strictly
+// before the selected production date. Use document IDs (YYYY-MM-DD) rather
+// than a Firestore field query so older records are found even if their
+// stored `date` field is missing or inconsistent.
+async function getPreviousSavedRecord(date){
+ const snap=await dailyCollection().get();
+ const previousDocs=snap.docs
+  .filter(doc=>/^\d{4}-\d{2}-\d{2}$/.test(doc.id) && doc.id<date)
+  .sort((a,b)=>b.id.localeCompare(a.id));
+ return previousDocs.length?previousDocs[0].data():null;
+}
+function applyOpeningStockFromPreviousRecord(previous){
+ raw.forEach((material,i)=>{
+  const opening=document.querySelector(`[data-stock="${i}"][data-field="open"]`);
+  if(!opening)return;
+  const previousClosing=previous?.stocks?.[i]?.close;
+  opening.value=Number(previousClosing)||0;
+ });
+}
+async function startFreshDay(date){
+ if(!date)return;
+ $("workDate").value=date;
+ resetEntry();
+ const previous=await getPreviousSavedRecord(date);
+ applyOpeningStockFromPreviousRecord(previous);
+ calculate();
+}
+async function openDate(date){
+ if(!date||!currentUser)return;
+ try{
+  const doc=await dailyCollection().doc(date).get();
+  if(doc.exists){
+   load(doc.data());
+   // Rebuild opening stock from the latest earlier saved day, even when this
+   // date already has a document containing an old/zero opening-stock value.
+   const previous=await getPreviousSavedRecord(date);
+   applyOpeningStockFromPreviousRecord(previous);
+   calculate();
+  }else{
+   await startFreshDay(date);
+  }
+ }catch(err){console.error(err);alert("Could not load this date from Bakery cloud database: "+err.message);}
+}
+async function migrateLocalEntries(){
+ const keys=Object.keys(localStorage).filter(k=>k.startsWith(STORAGE_PREFIX));
+ for(const key of keys){
+  const date=key.slice(STORAGE_PREFIX.length);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+  const ref=dailyCollection().doc(date);
+  const existing=await ref.get();
+  if(!existing.exists){
+   try{await ref.set(JSON.parse(localStorage.getItem(key)));}catch(e){console.warn("Skipping invalid local entry",date,e);}
+  }
  }
+}
+async function loadCloudBom(){
+ const ref=bomDoc();
+ const doc=await ref.get();
+ if(doc.exists){
+  const data=doc.data()||{};
+  const savedValues=data.values;
+  // Load existing BOM values by product name so adding a new product never shifts old coefficients.
+  if(savedValues && !Array.isArray(savedValues) && typeof savedValues === "object"){
+   raw.forEach(r=>{
+    const row=savedValues[r];
+    if(row && typeof row === "object" && !Array.isArray(row)){
+     products.forEach((product,j)=>{
+      if(row[product] !== undefined) bom[r][j]=Number(row[product])||0;
+     });
+    }
+   });
+  }
+  // One-time DALDA migration for databases that have not yet received version 2.
+  if(data.daldaMultiplierVersion !== 2){
+   bom.DALDA=bom.DALDA.map(value=>Number(value||0)*2);
+  }
+  // Persist the current product list and all coefficients. This adds RUSK to existing
+  // cloud BOM documents while retaining every existing product's saved coefficient.
+  const values={};
+  raw.forEach(r=>{
+   values[r]={};
+   products.forEach((product,j)=>{values[r][product]=Number(bom[r][j])||0;});
+  });
+  const storedProducts=Array.isArray(data.products)?data.products:[];
+  const needsProductUpdate=products.some(product=>!storedProducts.includes(product));
+  const needsBomValueUpdate=raw.some(r=>!savedValues || !savedValues[r] || typeof savedValues[r] !== "object" || !Object.prototype.hasOwnProperty.call(savedValues[r], "RUSK"));
+  const needsDaldaMigration=data.daldaMultiplierVersion !== 2;
+  if(needsProductUpdate || needsBomValueUpdate || needsDaldaMigration){
+   await ref.set({raw,products,values,daldaMultiplierVersion:2,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  }
+ }else{
+  // First-time setup: save the supplied BOM, including the new RUSK product.
+  const values={};
+  raw.forEach(r=>{
+   values[r]={};
+   products.forEach((product,j)=>{values[r][product]=Number(bom[r][j])||0;});
+  });
+  await ref.set({raw,products,values,daldaMultiplierVersion:2,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+ }
+}
+
+async function saveCurrentEntry(){
+ if(!currentUser)throw new Error("You are not signed in. Please sign in again.");
+ const date=$("workDate").value;
+ if(!date)throw new Error("Please select a production date.");
+ const data=snapshot();
+ data.updatedAt=firebase.firestore.FieldValue.serverTimestamp();
+ // One document per production date, under the signed-in user's own account.
+ // qty is a flat array and stocks is an array of maps (Firestore-safe; no nested arrays).
+ await dailyCollection().doc(date).set(data, {merge:true});
+ return date;
+}
+
+// The Save button must explicitly write the current form values to Firestore.
+$("saveBtn").addEventListener("click",async()=>{
+ const button=$("saveBtn");
+ const status=$("saveStatus");
+ const originalText="Save today's entry";
+ button.disabled=true;
+ button.textContent="Saving…";
+ status.textContent="";
+ try{
+  calculate();
+  const savedDate=await saveCurrentEntry();
+  status.textContent=`Saved to cloud database: ${savedDate}`;
+  button.textContent="Saved ✓";
+  console.info("Bakery daily record saved",{uid:currentUser.uid,date:savedDate});
+ }catch(err){
+  console.error("Bakery daily record save failed",err);
+  status.textContent="Save failed";
+  status.style.color="#b42318";
+  alert("Could not save this day's entry to the Bakery database: "+(err.message||err));
+  button.textContent=originalText;
+ }finally{
+  button.disabled=false;
+  if(button.textContent==="Saved ✓")setTimeout(()=>{button.textContent=originalText;},1800);
+ }
+});
+
+// Keep the calculated totals in sync while quantities and stock values are edited.
+document.addEventListener("input",event=>{
+ if(event.target.matches('#appShell input[type="number"]'))calculate();
+});
+function moveProductionDate(days){
+ const current=$("workDate").value;
+ if(!current)return;
+ const parts=current.split("-").map(Number);
+ const date=new Date(Date.UTC(parts[0],parts[1]-1,parts[2]));
+ date.setUTCDate(date.getUTCDate()+days);
+ const nextDate=[date.getUTCFullYear(),String(date.getUTCMonth()+1).padStart(2,"0"),String(date.getUTCDate()).padStart(2,"0")].join("-");
+ $("workDate").value=nextDate;
+ openDate(nextDate);
+}
+$("prevDateBtn").addEventListener("click",()=>moveProductionDate(-1));
+$("nextDateBtn").addEventListener("click",()=>moveProductionDate(1));
+$("workDate").addEventListener("change",event=>openDate(event.target.value));
+
+$("clearBtn").addEventListener("click",()=>{
+ if(!confirm("Clear all finished goods and stock entries on this page? Saved daily records will not be deleted."))return;
+ resetEntry();calculate();
+});
+$("csvBtn").addEventListener("click",()=>{
+ calculate();
+ const lines=[["Date", $("workDate").value],[],["Raw material","Opening stock","Inward / delivery","Closing stock","Actual usage","BOM consumption","Variance"]];
+ raw.forEach((r,i)=>{let ins=[...document.querySelectorAll(`[data-stock="${i}"]`)];lines.push([r,...["open","inward","close"].map(f=>val(ins.find(x=>x.dataset.field===f))),$("actual"+i).textContent,$("bom"+i).textContent,$("var"+i).textContent])});
+ const csv=lines.map(row=>row.map(x=>'"'+String(x??"").replaceAll('"','""')+'"').join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="bakery_consumption_"+$("workDate").value+".csv";a.click();URL.revokeObjectURL(a.href);
+});
+
+function escHtml(value){
+ return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function displayDate(iso){
+ const [y,m,d]=iso.split("-");
+ return `${d}-${m}-${y}`;
+}
+function makeReportTable(headers, rows, totals){
+ let out='<div class="report-table-wrap"><table class="report-table"><thead><tr>';
+ out+=headers.map(h=>`<th>${escHtml(h)}</th>`).join("");
+ out+='</tr></thead><tbody>';
+ out+=rows.map(row=>'<tr>'+row.map(v=>`<td>${escHtml(v)}</td>`).join("")+'</tr>').join("");
+ if(totals){
+  out+='</tbody><tfoot><tr>'+totals.map(v=>`<td>${escHtml(v)}</td>`).join("")+'</tr></tfoot>';
+ }else out+='</tbody>';
+ out+='</table></div>';
+ return out;
+}
+async function printMonthlyReport(){
+ const month=$("reportMonth").value;
+ if(!month){alert("Please select a month for the report.");return;}
+ let dates;
+ try{dates=(await getSavedDates()).filter(d=>d.startsWith(month));}
+ catch(err){alert("Could not retrieve monthly records: "+err.message);return;}
+ if(!dates.length){alert("No saved daily entries found for "+month+". Save each day's entry before printing the monthly report.");return;}
+ const records=[];
+ for(const date of dates){const doc=await dailyCollection().doc(date).get();if(doc.exists)records.push(doc.data());}
+ const formatFinished = n => (Number(n)||0).toFixed(0);
+ const formatRaw = n => (Number(n)||0).toFixed(1);
+
+ const productTotals=products.map(()=>0);
+ const productionRows=records.map(rec=>{
+  const quantities=products.map((_,i)=>Number(rec.qty?.[i])||0);
+  quantities.forEach((n,i)=>productTotals[i]+=n);
+  return [displayDate(rec.date||""),...quantities.map(formatFinished),formatFinished(quantities.reduce((a,b)=>a+b,0))];
+ });
+ const productionGrand=["MONTH TOTAL",...productTotals.map(formatFinished),formatFinished(productTotals.reduce((a,b)=>a+b,0))];
+
+ const rawTotals=raw.map(()=>0);
+ const consumptionRows=records.map(rec=>{
+  const used=raw.map((_,i)=>{
+   const st=rec.stocks?.[i]||{};
+   const actual=(Number(st.open)||0)+(Number(st.inward)||0)-(Number(st.close)||0);
+   rawTotals[i]+=actual;
+   return actual;
+  });
+  return [displayDate(rec.date||""),...used.map(formatRaw),formatRaw(used.reduce((a,b)=>a+b,0))];
+ });
+ const consumptionGrand=["MONTH TOTAL",...rawTotals.map(formatRaw),formatRaw(rawTotals.reduce((a,b)=>a+b,0))];
+
+ const monthLabel=new Date(month+"-01T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+ const report=$("monthlyReport");
+ report.innerHTML=`
+  <h1 class="report-title">Bakery – Monthly Production & Raw Material Consumption</h1>
+  <p class="report-subtitle">Month: ${escHtml(monthLabel)} &nbsp; | &nbsp; Saved production dates: ${dates.length}</p>
+  <section class="report-section production-section">
+   <h2>1. Finished goods production – date wise</h2>
+   ${makeReportTable(["Production date",...products,"Daily total"],productionRows,productionGrand)}
+  </section>
+  <section class="report-section consumption-section">
+   <h2>2. Actual raw material consumption – date wise</h2>
+   ${makeReportTable(["Production date",...raw,"Daily total"],consumptionRows,consumptionGrand)}
+   <p class="report-note">Actual consumption = Opening stock + Inward / delivery − Closing stock. Monthly totals include saved dates only.</p>
+  </section>`;
+ document.body.classList.add("monthly-print");
+ window.print();
+}
+window.addEventListener("afterprint",()=>document.body.classList.remove("monthly-print"));
+$("monthlyReportBtn").addEventListener("click",printMonthlyReport);
+
+build();
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("loginError").textContent="";$("loginButton").disabled=true;$("loginButton").textContent="Signing in…";
+ try{await auth.signInWithEmailAndPassword($("loginEmail").value.trim(),$("loginPassword").value);}
+ catch(err){$("loginError").textContent=err.message;}
+ finally{$("loginButton").disabled=false;$("loginButton").textContent="Sign in";}
+});
+$("resetPasswordBtn").addEventListener("click",async()=>{
+ const email=$("loginEmail").value.trim();if(!email){$("loginError").textContent="Enter your email address first.";return;}
+ try{await auth.sendPasswordResetEmail(email);$("loginError").textContent="Password reset email sent.";}
+ catch(err){$("loginError").textContent=err.message;}
+});
+$("signOutBtn").addEventListener("click",()=>auth.signOut());
+auth.onAuthStateChanged(async user=>{
+ currentUser=user;
+ if(!user){$("loginScreen").style.display="block";$("appShell").style.display="none";return;}
+ $("loginScreen").style.display="none";$("appShell").style.display="block";$("signedInAs").textContent=user.email||"Signed in";
+ try{
+  await loadCloudBom();
+  await migrateLocalEntries();
+  const today=new Date().toLocaleDateString("en-CA");
+  $("workDate").value=today;$("reportMonth").value=today.slice(0,7);
+  await openDate(today);
+ }catch(err){console.error(err);alert("Signed in, but cloud setup failed: "+err.message+". Check Firestore rules and Firebase services.");}
 });
 </script>
-<script>
-(()=>{
-const dateInput=document.getElementById('cashDate'),rows=document.getElementById('expenseRows'),sales=[['vehicle1','Vehicle Sales 1'],['vehicle2','Vehicle Sales 2'],['vehicle3','Vehicle Sales 3'],['vehicle4','Vehicle Sales 4'],['otherCash','Other Cash Sales'],['upiSales','UPI Sales'],['neftSales','NEFT / Cheque Sales']],salesGrid=document.getElementById('salesGrid'),dayKey=d=>'daily-cashflow-v3-'+d,vendorKey='daily-cashflow-vendor-master-v1';
-let loading=false,manualDepositCash=false,manualDepositDenom=false,vendors=[],customers=[];const customerKey='daily-cashflow-customer-master-v1';
-let cloudReady=false,cloudConflict=false,cloudRevisions={},cloudCache={},cloudSaveQueue=Promise.resolve(),cloudStarted=false,activeDayUnsubscribe=null,lastLocalEditAt=0;
-const dayCollection=cashflowDb.collection('dailyRecords');
-function setCloudStatus(message,isError=false){let el=document.getElementById('saveStatus');if(!el){const app=document.getElementById('cashflowApp');if(!app)return;el=document.createElement('div');el.id='saveStatus';el.className='save-status';el.setAttribute('aria-live','polite');const header=app.querySelector('header');if(header)header.insertAdjacentElement('afterend',el);else app.prepend(el);}el.textContent=String(message??'');el.style.color=isError?'#b42318':'var(--green)';}
-async function cloudWriteDay(date,data){if(!cloudReady)return;const ref=dayCollection.doc(date);cloudSaveQueue=cloudSaveQueue.then(async()=>{if(cloudConflict)throw new Error('This date was changed on the other computer. Reload this date before editing further.');await cashflowDb.runTransaction(async tx=>{const snap=await tx.get(ref);const actual=snap.exists?(snap.data().revision||0):0;const expected=cloudRevisions[date]??0;if(actual!==expected)throw new Error('CONFLICT');tx.set(ref,{date,data,revision:actual+1,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:cashflowAuth.currentUser.uid});cloudRevisions[date]=actual+1;cloudCache[date]=data;});setCloudStatus('Saved to cloud · '+date);}).catch(err=>{if(String(err.message).includes('CONFLICT')||String(err.message).includes('changed')){cloudConflict=true;setCloudStatus('CONFLICT: this date changed on the other computer. Reload the date before continuing.',true)}else{setCloudStatus('Cloud save failed: '+(err.message||err),true)} });return cloudSaveQueue}
-async function fetchCloudDay(date){const snap=await dayCollection.doc(date).get();if(!snap.exists){cloudRevisions[date]=0;return null;}const d=snap.data();cloudRevisions[date]=d.revision||0;cloudCache[date]=d.data||{};return d.data||{}}
-function watchActiveDay(date){if(activeDayUnsubscribe){activeDayUnsubscribe();activeDayUnsubscribe=null;}if(!cloudReady)return;activeDayUnsubscribe=dayCollection.doc(date).onSnapshot(snap=>{if(!snap.exists)return;const d=snap.data(),rev=d.revision||0,known=cloudRevisions[date]||0;if(rev>known){if(Date.now()-lastLocalEditAt<2500){cloudConflict=true;setCloudStatus('Another computer changed this date while you were editing. Your current entries are preserved; reload this date to see the latest version.',true);}else{cloudRevisions[date]=rev;cloudCache[date]=d.data||{};load();setCloudStatus('Updated from the other computer · '+date);}}},err=>setCloudStatus('Live sync error: '+err.message,true));}
-async function migrateLocalDays(){const dates=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);let m=k&&k.match(/^daily-cashflow-v3-(\d{4}-\d{2}-\d{2})$/);if(!m&&k)m=k.match(/^daily-cashflow-v2-(\d{4}-\d{2}-\d{2})$/);if(m&&!dates.includes(m[1]))dates.push(m[1]);}for(const date of dates){const ref=dayCollection.doc(date);const snap=await ref.get();if(snap.exists)continue;let raw=localStorage.getItem('daily-cashflow-v3-'+date)||localStorage.getItem('daily-cashflow-v2-'+date);if(!raw)continue;try{const data=JSON.parse(raw);await ref.set({date,data,revision:1,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:cashflowAuth.currentUser.uid});cloudRevisions[date]=1;cloudCache[date]=data;}catch(e){console.warn('Could not migrate '+date,e)}}}
-async function loadCloudMasters(){const ref=cashflowDb.collection('appMeta').doc('masters');const snap=await ref.get();const localV=vendors,localC=customers;if(snap.exists){const d=snap.data();vendors=[...new Set([...(d.vendors||[]),...localV])].sort((a,b)=>a.localeCompare(b));customers=[...new Set([...(d.customers||[]),...localC])].sort((a,b)=>a.localeCompare(b));}else{vendors=localV;customers=localC;}localStorage.setItem(vendorKey,JSON.stringify(vendors));localStorage.setItem(customerKey,JSON.stringify(customers));await ref.set({vendors,customers,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});renderVendors();renderCustomers();document.querySelectorAll('.vendor-select').forEach(x=>refreshVendorSelect(x,x.value));document.querySelectorAll('.customer-select').forEach(x=>refreshCustomerSelect(x,x.value));}
-async function loadCloudMonth(month){const start=month+'-01', [yy,mm]=month.split('-').map(Number),end=month+'-'+String(new Date(yy,mm,0).getDate()).padStart(2,'0');const snap=await dayCollection.where('date','>=',start).where('date','<=',end).get();snap.forEach(doc=>{const d=doc.data();cloudCache[d.date]=d.data||{};cloudRevisions[d.date]=d.revision||0;});}
-window.startCashflowCloudSync=async function(){if(cloudStarted)return;cloudStarted=true;try{setCloudStatus('Connecting to cloud database…');await loadCloudMasters();await migrateLocalDays();cloudReady=true;await load();setCloudStatus('Cloud connected · changes sync automatically');}catch(e){cloudStarted=false;cloudReady=false;setCloudStatus('Cloud connection error: '+(e.message||e),true);}};
-const today=new Date(),dateString=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');dateInput.value=dateString(today);
-sales.forEach(([id,label])=>{const r=document.createElement('div');const vehicle=id.startsWith('vehicle');r.className='sale-row'+(vehicle?' vehicle-row':'');r.dataset.saleId=id;const denominationEnabled=vehicle||id==='otherCash';r.innerHTML=`<div class="sale-name">${label}</div>${vehicle?'<select class="customer-select" aria-label="'+label+' customer"><option value="">Select customer</option></select>':''}${denominationEnabled?'<button type="button" class="denom-toggle" data-denom-toggle="'+id+'">Cash Denomination</button>':''}<input type="number" min="0" step="0.01" class="sale-amount" data-id="${id}" aria-label="${label} amount" placeholder="0.00">${denominationEnabled?'<div class="denom-panel" data-denom-panel="'+id+'"><strong>'+label+' – Cash Denomination</strong><div class="denom-grid">'+[500,200,100,50,20,10,5,2,1].map(v=>'<div class="denom-item"><label>₹'+v+'</label><input type="number" min="0" step="1" class="denom-count" data-value="'+v+'" placeholder="Qty"></div>').join('')+'</div><div class="denom-summary"><span>Total counted: <span class="denom-total">₹0.00</span></span><span>Sales amount: <span class="denom-sale">₹0.00</span></span><span class="denom-difference denom-diff">Difference: ₹0.00</span></div></div>':''}`;salesGrid.appendChild(r)});
-const num=v=>Number.isFinite(Number(v))?Number(v):0,money=v=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2}).format(v);
-async function saveCloudMasters(){if(!cloudReady)return;try{await cashflowDb.collection('appMeta').doc('masters').set({vendors,customers,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})}catch(e){setCloudStatus('Master list cloud save failed: '+e.message,true)}}
-function renderVendors(){const list=document.getElementById('vendorList');if(!list){console.warn('Vendor list element is not ready');return;}list.innerHTML='';if(!vendors.length){list.textContent='No vendor names added yet.';return}vendors.forEach(n=>{const c=document.createElement('span');c.className='vendor-chip';const label=document.createElement('span');label.textContent=n;const remove=document.createElement('button');remove.type='button';remove.className='chip-remove';remove.textContent='×';remove.title='Remove '+n;remove.setAttribute('aria-label','Remove vendor '+n);remove.addEventListener('click',()=>removeVendor(n));c.append(label,remove);list.appendChild(c)})}
-function removeVendor(name){if(!confirm('Remove vendor "'+name+'" from the vendor list?'))return;vendors=vendors.filter(v=>v!==name);try{localStorage.setItem(vendorKey,JSON.stringify(vendors))}catch(e){}document.querySelectorAll('.vendor-select').forEach(sel=>{const selected=sel.value;refreshVendorSelect(sel,selected===name?'':selected)});renderVendors();saveCloudMasters();save()}
-function renderCustomers(){const list=document.getElementById('customerList');if(!list){console.warn('Customer list element is not ready');return;}list.innerHTML='';if(!customers.length){list.textContent='No customer names added yet.';return}customers.forEach(n=>{const c=document.createElement('span');c.className='customer-chip';const label=document.createElement('span');label.textContent=n;const remove=document.createElement('button');remove.type='button';remove.className='chip-remove';remove.textContent='×';remove.title='Remove '+n;remove.setAttribute('aria-label','Remove customer '+n);remove.addEventListener('click',()=>removeCustomer(n));c.append(label,remove);list.appendChild(c)})}
-function removeCustomer(name){if(!confirm('Remove customer "'+name+'" from the customer list?'))return;customers=customers.filter(v=>v!==name);try{localStorage.setItem(customerKey,JSON.stringify(customers))}catch(e){}document.querySelectorAll('.customer-select').forEach(sel=>{const selected=sel.value;refreshCustomerSelect(sel,selected===name?'':selected)});renderCustomers();saveCloudMasters();save()}
-function refreshCustomerSelect(select,selected=''){select.innerHTML='<option value="">Select customer</option>';customers.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;select.appendChild(o)});if(selected&&!customers.includes(selected)){const o=document.createElement('option');o.value=selected;o.textContent=selected;select.appendChild(o)}select.value=selected}
-function loadCustomers(){try{customers=JSON.parse(localStorage.getItem(customerKey)||'[]')}catch(e){customers=[]}if(!Array.isArray(customers))customers=[];customers=[...new Set(customers.map(v=>String(v).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));document.querySelectorAll('.customer-select').forEach(sel=>refreshCustomerSelect(sel,sel.value));renderCustomers()}
-function addCustomer(){const input=document.getElementById('newCustomerName'),name=input.value.trim();if(!name){input.focus();return}if(customers.some(v=>v.toLowerCase()===name.toLowerCase())){input.value='';return}customers.push(name);customers.sort((a,b)=>a.localeCompare(b));try{localStorage.setItem(customerKey,JSON.stringify(customers))}catch(e){}document.querySelectorAll('.customer-select').forEach(sel=>{const old=sel.value;refreshCustomerSelect(sel,old)});renderCustomers();saveCloudMasters();input.value='';input.focus()}
-function refreshVendorSelect(select,selected=''){select.innerHTML='<option value="">Select vendor</option>';vendors.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;select.appendChild(o)});if(selected&&!vendors.includes(selected)){const o=document.createElement('option');o.value=selected;o.textContent=selected;select.appendChild(o)}select.value=selected}
-function loadVendors(){try{vendors=JSON.parse(localStorage.getItem(vendorKey)||'[]')}catch(e){vendors=[]}if(!Array.isArray(vendors))vendors=[];vendors=[...new Set(vendors.map(v=>String(v).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));renderVendors()}
-function addVendor(){const input=document.getElementById('newVendorName'),name=input.value.trim();if(!name){input.focus();return}if(vendors.some(v=>v.toLowerCase()===name.toLowerCase())){input.value='';return}vendors.push(name);vendors.sort((a,b)=>a.localeCompare(b));try{localStorage.setItem(vendorKey,JSON.stringify(vendors))}catch(e){}document.querySelectorAll('.vendor-select').forEach(s=>{const old=s.value;refreshVendorSelect(s,old)});renderVendors();saveCloudMasters();input.value='';input.focus()}
-function addRow(d={}){const tr=document.createElement('tr');tr.innerHTML=`<td><select class="vendor-select" aria-label="Select vendor"><option value="">Select vendor</option></select></td><td><input class="payable" type="number" min="0" step="0.01" aria-label="Amount to pay" placeholder="0.00"></td><td><label class="paid-wrap"><input type="checkbox" class="paid"><span>Paid</span></label></td><td><button type="button" class="remove-btn" aria-label="Remove expense">×</button></td>`;
-refreshVendorSelect(tr.querySelector('.vendor-select'),d.vendor||'');tr.querySelector('.payable').value=d.payable??'';tr.querySelector('.paid').checked=!!d.paid;tr.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',save));tr.querySelector('.paid').addEventListener('change',save);tr.querySelector('.remove-btn').addEventListener('click',()=>{tr.remove();save()});rows.appendChild(tr)}
-const denominations=[500,200,100,50,20,10,5,2,1];
-function denominationData(row){const counts={};row.querySelectorAll('.denom-count').forEach(input=>{counts[input.dataset.value]=Math.max(0,Math.floor(num(input.value)))});return counts}
-function updateDenominationSummary(row){
- const total=[...row.querySelectorAll('.denom-count')].reduce((sum,input)=>{const line=Math.max(0,Math.floor(num(input.value)))*num(input.dataset.value);return sum+line},0);
- const saleInput=row.querySelector('.sale-amount');
- if(saleInput && [...row.querySelectorAll('.denom-count')].some(input=>input.value.trim()!=='')) saleInput.value=String(total);
- const sale=num(saleInput?.value);
- row.querySelector('.denom-total').textContent=money(total);
- row.querySelector('.denom-sale').textContent=money(sale);
- const diff=row.querySelector('.denom-difference');const delta=total-sale;
- diff.textContent='Difference: '+money(delta);diff.classList.toggle('denom-match',Math.abs(delta)<0.005);diff.classList.toggle('denom-diff',Math.abs(delta)>=0.005);
-}
-function loadDenomination(row,counts={}){
- row.querySelectorAll('.denom-count').forEach(input=>{input.value=counts?.[input.dataset.value]??''});
- updateDenominationSummary(row);
-}
-function vehicleDenominationTotal(){
- return [...document.querySelectorAll('[data-sale-id^="vehicle"] .denom-count, [data-sale-id="otherCash"] .denom-count')].reduce((sum,input)=>sum+Math.max(0,Math.floor(num(input.value)))*Number(input.dataset.value||0),0);
-}
-function vehicleDenominationCounts(){
- const totals={};denominations.forEach(value=>totals[value]=0);
- document.querySelectorAll('[data-sale-id^="vehicle"] .denom-count, [data-sale-id="otherCash"] .denom-count').forEach(input=>{
-  const value=String(input.dataset.value);
-  totals[value]=(totals[value]||0)+Math.max(0,Math.floor(num(input.value)));
- });
- return totals;
-}
-function hasVehicleDenominationEntry(){
- return [...document.querySelectorAll('[data-sale-id^="vehicle"] .denom-count, [data-sale-id="otherCash"] .denom-count')].some(input=>input.value.trim()!=='');
-}
-function cashDepositDenominationData(){const counts={};document.querySelectorAll('#cashDepositDenomGrid .denom-count').forEach(input=>{counts[input.dataset.value]=Math.max(0,Math.floor(num(input.value)))});return counts}
-function updateCashDepositDenomination(){
- const inputs=[...document.querySelectorAll('#cashDepositDenomGrid .denom-count')];
- const amountInput=document.getElementById('cashDeposit');
- const vehicleTotal=vehicleDenominationTotal();
- const vehicleEntry=hasVehicleDenominationEntry();
- inputs.forEach(input=>{input.readOnly=false;});
- if(vehicleEntry && !manualDepositDenom){
-  const combined=vehicleDenominationCounts();
-  inputs.forEach(input=>{input.value=String(combined[input.dataset.value]||0);});
-  if(!manualDepositCash) amountInput.value=String(vehicleTotal);
- }
- const displayedTotal=inputs.reduce((sum,input)=>sum+Math.max(0,Math.floor(num(input.value)))*Number(input.dataset.value||0),0);
- const amount=num(amountInput.value),delta=displayedTotal-amount;
- document.getElementById('cashDepositDenomTotal').textContent=money(displayedTotal);
- document.getElementById('cashDepositDenomAmount').textContent=money(amount);
- const diff=document.getElementById('cashDepositDenomDiff');
- diff.textContent='Difference: '+money(delta);
- diff.classList.toggle('denom-match',Math.abs(delta)<0.005);
- diff.classList.toggle('denom-diff',Math.abs(delta)>=0.005);
-}
-function loadCashDepositDenomination(counts={}){
- document.querySelectorAll('#cashDepositDenomGrid .denom-count').forEach(input=>{input.value=counts?.[input.dataset.value]??''});
- updateCashDepositDenomination();
-}
-function collect(){const income={};sales.forEach(([id])=>{const amount=document.querySelector(`.sale-amount[data-id="${id}"]`).value;income[id]=id.startsWith('vehicle')?{amount,customer:document.querySelector(`[data-sale-id="${id}"] .customer-select`).value,denomination:denominationData(document.querySelector(`[data-sale-id="${id}"]`))}:id==='otherCash'?{amount,denomination:denominationData(document.querySelector(`[data-sale-id="${id}"]`))}:amount});return{income,expenses:[...rows.querySelectorAll('tr')].map(tr=>({vendor:tr.querySelector('.vendor-select').value,payable:tr.querySelector('.payable').value,paid:tr.querySelector('.paid').checked})),cashDeposit:document.getElementById('cashDeposit').value,cashDepositDenomination:cashDepositDenominationData(),manualDepositDenom}}
-function summary(){const income=sales.reduce((sum,[id])=>sum+num(document.querySelector(`.sale-amount[data-id="${id}"]`).value),0);let paid=0,unpaid=0;rows.querySelectorAll('tr').forEach(tr=>{const payable=num(tr.querySelector('.payable').value);if(tr.querySelector('.paid').checked)paid+=payable;else unpaid+=Math.max(0,payable)});const cashDep=num(document.getElementById('cashDeposit').value),cheque=num(document.querySelector('.sale-amount[data-id="neftSales"]').value),upi=num(document.querySelector('.sale-amount[data-id="upiSales"]').value),values={totalIncome:income,paidExpenses:paid,unpaidExpenses:unpaid,depositTotal:cashDep,chequeTotal:cheque,upiTotal:upi,closingCash:income-paid-cashDep,netCashflow:income-paid};document.getElementById('chequeDeposit').value=money(cheque);document.getElementById('upiDeposit').value=money(upi);Object.entries(values).forEach(([id,v])=>document.getElementById(id).textContent=money(v))}
-function save(){if(loading||!dateInput.value)return;lastLocalEditAt=Date.now();const data=collect();try{localStorage.setItem(dayKey(dateInput.value),JSON.stringify(data))}catch(e){}summary();if(cloudReady)cloudWriteDay(dateInput.value,data)}
-async function load(){loading=true;cloudConflict=false;manualDepositCash=false;manualDepositDenom=false;document.querySelectorAll('.sale-amount').forEach(e=>e.value='');document.querySelectorAll('.denom-count').forEach(e=>e.value='');document.querySelectorAll('.denom-panel').forEach(panel=>panel.classList.remove('open'));rows.innerHTML='';document.getElementById('cashDeposit').value='';document.getElementById('cashDepositDenomPanel').classList.remove('open');loadCashDepositDenomination();let data=null;try{if(cloudReady)data=await fetchCloudDay(dateInput.value);if(!data)data=JSON.parse(localStorage.getItem(dayKey(dateInput.value))||localStorage.getItem('daily-cashflow-v2-'+dateInput.value)||'null')}catch(e){setCloudStatus('Unable to load cloud record: '+e.message,true)}if(data){manualDepositDenom=!!data.manualDepositDenom;sales.forEach(([id])=>{const entry=data.income?.[id];if(id.startsWith('vehicle')){document.querySelector(`.sale-amount[data-id="${id}"]`).value=typeof entry==='object'?(entry.amount??''):(entry??'');const select=document.querySelector(`[data-sale-id="${id}"] .customer-select`);if(select)refreshCustomerSelect(select,typeof entry==='object'?(entry.customer||''):'');const saleRow=document.querySelector(`[data-sale-id="${id}"]`);if(saleRow)loadDenomination(saleRow,typeof entry==='object'?(entry.denomination||{}):{})}else if(id==='otherCash'){document.querySelector(`.sale-amount[data-id="${id}"]`).value=typeof entry==='object'?(entry.amount??''):(entry??'');const otherRow=document.querySelector(`[data-sale-id="${id}"]`);if(otherRow)loadDenomination(otherRow,typeof entry==='object'?(entry.denomination||{}):{})}else document.querySelector(`.sale-amount[data-id="${id}"]`).value=typeof entry==='object'?(entry.cash??entry.bank??''):(entry??'')});(data.expenses||[]).forEach(addRow);document.getElementById('cashDeposit').value=data.cashDeposit??data.deposit??'';loadCashDepositDenomination(data.cashDepositDenomination||{});if(hasVehicleDenominationEntry()){if(!manualDepositCash)document.getElementById('cashDeposit').value=String(vehicleDenominationTotal());updateCashDepositDenomination()}}else{addRow();loadCashDepositDenomination()}loading=false;summary();if(cloudReady){watchActiveDay(dateInput.value);if(data)setCloudStatus('Loaded from cloud · '+dateInput.value)}}
-
-function readDayForReport(date){
- let data=null;
- try{data=cloudCache[date]||JSON.parse(localStorage.getItem(dayKey(date))||localStorage.getItem('daily-cashflow-v2-'+date)||'null')}catch(e){}
- const getAmount=id=>{const v=data?.income?.[id];if(v&&typeof v==='object')return num(v.amount??v.cash??v.bank??0);return num(v)};
- const customerSales={};
- sales.slice(0,4).forEach(([id])=>{
-  const entry=data?.income?.[id];
-  const amount=getAmount(id);
-  const name=entry&&typeof entry==='object'?(entry.customer||''):'';
-  if(name)customerSales[name]=(customerSales[name]||0)+amount;
- });
- const other=[getAmount('otherCashSales'),getAmount('upiSales'),getAmount('neftSales')];
- return {customerSales,other,total:Object.values(customerSales).reduce((a,b)=>a+b,0)+other.reduce((a,b)=>a+b,0)};
-}
-function renderMonthlyReport(){
- const month=document.getElementById('reportMonth').value;
- if(!month)return;
- const [year,monthNum]=month.split('-').map(Number),days=new Date(year,monthNum,0).getDate();
- const body=document.getElementById('monthlyReportRows'),foot=document.getElementById('monthlyReportFoot');
- const header=document.getElementById('monthlyReportHeader');
- body.innerHTML='';foot.innerHTML='';
- const customerList=[...new Set(customers)].sort((a,b)=>a.localeCompare(b));
- header.innerHTML='';
- ['Date',...customerList,'Other Cash','UPI Sales','NEFT / Cheque','Total Sales'].forEach(label=>{
-  const th=document.createElement('th');th.textContent=label;header.appendChild(th);
- });
- const totals=Array(customerList.length+3).fill(0);let grand=0;
- const fmt=v=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
- document.getElementById('reportMonthTitle').textContent=new Date(year,monthNum-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'})+' – Daily Sales by Customer';
- for(let day=1;day<=days;day++){
-  const date=year+'-'+String(monthNum).padStart(2,'0')+'-'+String(day).padStart(2,'0');
-  const result=readDayForReport(date),tr=document.createElement('tr');
-  const dateCell=document.createElement('td');dateCell.textContent=String(day).padStart(2,'0')+'/'+String(monthNum).padStart(2,'0')+'/'+year;tr.appendChild(dateCell);
-  customerList.forEach((name,i)=>{
-   const td=document.createElement('td');const amount=result.customerSales[name]||0;td.textContent=fmt(amount);totals[i]+=amount;tr.appendChild(td);
-  });
-  result.other.forEach((amount,i)=>{const td=document.createElement('td');td.textContent=fmt(amount);totals[customerList.length+i]+=amount;tr.appendChild(td)});
-  grand+=result.total;const totalCell=document.createElement('td');totalCell.className='report-total';totalCell.textContent=fmt(result.total);tr.appendChild(totalCell);body.appendChild(tr);
- }
- const totalRow=document.createElement('tr');const label=document.createElement('td');label.textContent='MONTH TOTAL';totalRow.appendChild(label);
- totals.forEach(v=>{const td=document.createElement('td');td.textContent=fmt(v);totalRow.appendChild(td)});
- const grandCell=document.createElement('td');grandCell.className='report-total';grandCell.textContent=fmt(grand);totalRow.appendChild(grandCell);foot.appendChild(totalRow);
-}
-
-function readExpensesForReport(date){
- let data=null;
- try{data=cloudCache[date]||JSON.parse(localStorage.getItem(dayKey(date))||localStorage.getItem('daily-cashflow-v2-'+date)||'null')}catch(e){}
- return Array.isArray(data?.expenses)?data.expenses:[];
-}
-function renderExpenseMonthlyReport(){
- const month=document.getElementById('expenseReportMonth').value;
- if(!month)return;
- const [year,monthNum]=month.split('-').map(Number),days=new Date(year,monthNum,0).getDate();
- // The vendor master list is the source of report names; each expense is matched
- // to the selected dropdown value saved on its daily record.
- const vendorNames=[...new Set(vendors.map(v=>String(v).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
- const totalsByVendor=new Map(vendorNames.map(name=>[name,{total:0,paid:0,unpaid:0}]));
- for(let day=1;day<=days;day++){
-  const date=year+'-'+String(monthNum).padStart(2,'0')+'-'+String(day).padStart(2,'0');
-  readExpensesForReport(date).forEach(exp=>{
-   const selectedName=String(exp.vendor||'').trim();
-   if(!selectedName)return;
-   const vendor=vendorNames.find(name=>name.toLocaleLowerCase()===selectedName.toLocaleLowerCase());
-   if(!vendor)return;
-   const amount=num(exp.payable??0);
-   const current=totalsByVendor.get(vendor);
-   current.total+=amount;
-   if(exp.paid)current.paid+=amount;else current.unpaid+=amount;
-  });
- }
- const body=document.getElementById('expenseReportRows'),foot=document.getElementById('expenseReportFoot');
- body.innerHTML='';foot.innerHTML='';
- const fmt=v=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
- document.getElementById('expenseReportTitle').textContent=new Date(year,monthNum-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'})+' – Vendor-wise Expenses';
- let total=0,paid=0,unpaid=0;
- if(!vendorNames.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent='No vendors in the Vendor Name List.';tr.appendChild(td);body.appendChild(tr)}
- vendorNames.forEach(vendor=>{
-  const v=totalsByVendor.get(vendor);
-  total+=v.total;paid+=v.paid;unpaid+=v.unpaid;
-  const tr=document.createElement('tr');
-  [vendor,fmt(v.total),fmt(v.paid),fmt(v.unpaid)].forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;if(i>0)td.style.textAlign='right';tr.appendChild(td)});
-  body.appendChild(tr);
- });
- const tr=document.createElement('tr');
- ['MONTH TOTAL',fmt(total),fmt(paid),fmt(unpaid)].forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;if(i>0)td.style.textAlign='right';tr.appendChild(td)});
- foot.appendChild(tr);
-}
-document.getElementById('expenseReportBtn').addEventListener('click',async()=>{
- save();loadVendors();
- const panel=document.getElementById('expenseReportPanel');
- panel.classList.toggle('open');
- if(panel.classList.contains('open')){
-  document.getElementById('expenseReportMonth').value=dateInput.value.slice(0,7);
-  if(cloudReady)await loadCloudMonth(document.getElementById('expenseReportMonth').value);
-  renderExpenseMonthlyReport();
-  panel.scrollIntoView({behavior:'smooth',block:'start'});
- }
-});
-async function refreshExpenseCloud(){loadVendors();const m=document.getElementById('expenseReportMonth').value;if(cloudReady&&m)await loadCloudMonth(m);renderExpenseMonthlyReport()}
-document.getElementById('viewExpenseReport').addEventListener('click',refreshExpenseCloud);
-document.getElementById('expenseReportMonth').addEventListener('change',refreshExpenseCloud);
-document.getElementById('printExpenseReport').addEventListener('click',async()=>{
- const m=document.getElementById('expenseReportMonth').value;if(cloudReady&&m)await loadCloudMonth(m);
- document.body.classList.add('printing-expenses');
- renderExpenseMonthlyReport();
- const salesPanel=document.getElementById('monthlyReportPanel');
- const expensePanel=document.getElementById('expenseReportPanel');
- salesPanel.dataset.wasOpen=salesPanel.classList.contains('open')?'1':'0';
- salesPanel.classList.remove('open');
- expensePanel.classList.add('open');
- window.print();
- document.body.classList.remove('printing-expenses');
- if(salesPanel.dataset.wasOpen==='1')salesPanel.classList.add('open');
-});
-
-function renderDailyReport(){
- save();
- const data=collect(),fmt=v=>money(v),date=dateInput.value;
- document.getElementById('dailyReportTitle').textContent='Date: '+(date?date.split('-').reverse().join('/'):'');
- const incomeBody=document.getElementById('dailyIncomeRows'),incomeFoot=document.getElementById('dailyIncomeFoot');
- const expenseBody=document.getElementById('dailyExpenseRows'),expenseFoot=document.getElementById('dailyExpenseFoot');
- incomeBody.innerHTML='';incomeFoot.innerHTML='';expenseBody.innerHTML='';expenseFoot.innerHTML='';
- let incomeTotal=0,paidTotal=0,unpaidTotal=0;
- const labels={'vehicle1':'Vehicle Sales 1','vehicle2':'Vehicle Sales 2','vehicle3':'Vehicle Sales 3','vehicle4':'Vehicle Sales 4','otherCash':'Other Cash Sales','upiSales':'UPI Sales','neftSales':'NEFT / Cheque Sales'};
- Object.entries(labels).forEach(([id,label])=>{
-  const entry=data.income[id],amount=entry&&typeof entry==='object'?num(entry.amount):num(entry);
-  const customer=entry&&typeof entry==='object'?(entry.customer||'—'):'—';
-  if(amount!==0){
-   const tr=document.createElement('tr');
-   [label,customer,fmt(amount)].forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index===2)td.style.textAlign='right';tr.appendChild(td)});
-   incomeBody.appendChild(tr);
-  }
-  incomeTotal+=amount;
- });
- const incomeTotalRow=document.createElement('tr');
- incomeTotalRow.innerHTML='<th colspan="2">Total Income</th><th style="text-align:right"></th>';
- incomeTotalRow.lastElementChild.textContent=fmt(incomeTotal);incomeFoot.appendChild(incomeTotalRow);
- data.expenses.forEach(expense=>{
-  const amount=num(expense.payable);
-  if(amount===0&&!expense.vendor)return;
-  const paid=!!expense.paid;
-  if(paid)paidTotal+=amount;else unpaidTotal+=amount;
-  const tr=document.createElement('tr');
-  [expense.vendor||'—',paid?'Paid':'Unpaid',fmt(amount)].forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index===2)td.style.textAlign='right';tr.appendChild(td)});
-  expenseBody.appendChild(tr);
- });
- const expenseTotalRow=document.createElement('tr');
- expenseTotalRow.innerHTML='<th colspan="2">Total Expenses</th><th style="text-align:right"></th>';
- expenseTotalRow.lastElementChild.textContent=fmt(paidTotal+unpaidTotal);expenseFoot.appendChild(expenseTotalRow);
- document.getElementById('dailyReportTotalIncome').textContent=fmt(incomeTotal);
- document.getElementById('dailyReportPaid').textContent=fmt(paidTotal);
- document.getElementById('dailyReportUnpaid').textContent=fmt(unpaidTotal);
- document.getElementById('dailyReportNet').textContent=fmt(incomeTotal-paidTotal);
-}
-document.getElementById('dailyReportBtn').addEventListener('click',()=>{
- const panel=document.getElementById('dailyReportPanel');panel.classList.toggle('open');
- if(panel.classList.contains('open')){renderDailyReport();panel.scrollIntoView({behavior:'smooth',block:'start'})}
-});
-document.getElementById('refreshDailyReport').addEventListener('click',renderDailyReport);
-document.getElementById('printDailyReport').addEventListener('click',()=>{
- renderDailyReport();document.body.classList.add('printing-daily-report');window.print();document.body.classList.remove('printing-daily-report');
-});
-document.getElementById('monthlyReportBtn').addEventListener('click',()=>{
- save();
- loadCustomers();
- const panel=document.getElementById('monthlyReportPanel');
- panel.classList.toggle('open');
- if(panel.classList.contains('open')){
-  document.getElementById('reportMonth').value=dateInput.value.slice(0,7);
-  renderMonthlyReport();
-  panel.scrollIntoView({behavior:'smooth',block:'start'});
- }
-});
-async function refreshMonthlyCloud(){const m=document.getElementById('reportMonth').value;if(cloudReady&&m)await loadCloudMonth(m);renderMonthlyReport()}
-document.getElementById('refreshReport').addEventListener('click',refreshMonthlyCloud);
-document.getElementById('reportMonth').addEventListener('change',refreshMonthlyCloud);
-document.getElementById('printReport').addEventListener('click',async()=>{await refreshMonthlyCloud();window.print()});
-
-salesGrid.addEventListener('click',e=>{const btn=e.target.closest('[data-denom-toggle]');if(!btn)return;const panel=salesGrid.querySelector(`[data-denom-panel="${btn.dataset.denomToggle}"]`);if(panel)panel.classList.toggle('open')});
-salesGrid.addEventListener('input',e=>{const row=e.target.closest('.sale-row');if(row&&row.querySelector('.denom-panel'))updateDenominationSummary(row);updateCashDepositDenomination();save()});salesGrid.addEventListener('change',()=>{updateCashDepositDenomination();save()});
-salesGrid.addEventListener('input',save);salesGrid.addEventListener('change',save);document.getElementById('toggleCustomers').addEventListener('click',()=>document.getElementById('customerPanel').classList.toggle('open'));document.getElementById('saveCustomer').addEventListener('click',addCustomer);document.getElementById('newCustomerName').addEventListener('keydown',e=>{if(e.key==='Enter')addCustomer()});document.getElementById('cashDepositDenomGrid').innerHTML=denominations.filter(v=>![5,2,1].includes(v)).map(v=>'<div class="denom-item"><label>₹'+v+'</label><input type="number" min="0" step="1" class="denom-count" data-value="'+v+'" placeholder="Qty"></div>').join('');document.getElementById('cashDepositDenomToggle').addEventListener('click',()=>document.getElementById('cashDepositDenomPanel').classList.toggle('open'));const cashDepositDenomGrid=document.getElementById('cashDepositDenomGrid');const refreshCashDepositDenomination=()=>{manualDepositDenom=true;updateCashDepositDenomination();save()};document.getElementById('updateCashDepositFromDenom').addEventListener('click',()=>{const total=[...document.querySelectorAll('#cashDepositDenomGrid .denom-count')].reduce((sum,input)=>sum+Math.max(0,Math.floor(num(input.value)))*Number(input.dataset.value||0),0);document.getElementById('cashDeposit').value=String(total);manualDepositCash=true;updateCashDepositDenomination();save();setCloudStatus('Cash deposit updated to '+money(total)+' for '+dateInput.value);});cashDepositDenomGrid.addEventListener('input',refreshCashDepositDenomination);cashDepositDenomGrid.addEventListener('change',refreshCashDepositDenomination);cashDepositDenomGrid.addEventListener('keyup',refreshCashDepositDenomination);document.getElementById('cashDeposit').addEventListener('input',()=>{manualDepositCash=true;updateCashDepositDenomination();save()});document.getElementById('saveAll').addEventListener('click',()=>{save();setCloudStatus('All data saved for '+dateInput.value);});document.getElementById('clearDay').addEventListener('click',()=>{if(!dateInput.value)return;if(!confirm('Clear all cashflow data for '+dateInput.value+'? Vendor names will be kept.'))return;try{localStorage.removeItem(dayKey(dateInput.value));localStorage.removeItem('daily-cashflow-v2-'+dateInput.value);}catch(e){}loading=true;document.querySelectorAll('.sale-amount').forEach(el=>el.value='');rows.innerHTML='';addRow();document.getElementById('cashDeposit').value='';loadCashDepositDenomination();document.getElementById('cashDepositDenomPanel').classList.remove('open');loading=false;summary();setCloudStatus('Data cleared for '+dateInput.value);});document.getElementById('addExpense').addEventListener('click',()=>{addRow();save()});document.getElementById('toggleVendors').addEventListener('click',()=>document.getElementById('vendorPanel').classList.toggle('open'));document.getElementById('saveVendor').addEventListener('click',addVendor);document.getElementById('newVendorName').addEventListener('keydown',e=>{if(e.key==='Enter')addVendor()});dateInput.addEventListener('change',()=>{setCloudStatus('');load()});function shift(n){const[y,m,d]=dateInput.value.split('-').map(Number),dt=new Date(y,m-1,d);dt.setDate(dt.getDate()+n);dateInput.value=dateString(dt);setCloudStatus('');load()}document.getElementById('prevDay').addEventListener('click',()=>shift(-1));document.getElementById('nextDay').addEventListener('click',()=>shift(1));loadVendors();loadCustomers();load();
-})();
-</script></body></html>
+</body>
+</html>
